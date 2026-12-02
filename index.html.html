@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Control Horas CL" />
+  <meta name="description" content="Control de horas trabajadas, feriados de Chile y cálculo de remuneración con respaldo personal privado." />
+  <title>Control de Horas y Remuneración Chile</title>
+
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- jsPDF y jsPDF-AutoTable CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    /* Estilos complementarios mínimos para pulido visual y accesibilidad táctil */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.7;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    /* Transición suave para el acordeón de semanas */
+    .week-collapse-content {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 0.25s ease-out, opacity 0.2s ease-out;
+      opacity: 1;
+    }
+    .week-collapse-content.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    .week-collapse-inner {
+      overflow: hidden;
+    }
+    .chevron-icon {
+      transition: transform 0.25s ease;
+    }
+    .chevron-icon.is-rotated {
+      transform: rotate(-180deg);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Contenedor de Notificaciones Toast (Reemplaza alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ENCABEZADO SUPERIOR -->
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="bg-indigo-500/20 border border-indigo-400/30 p-2 rounded-xl shrink-0">
+          <i data-lucide="clock" class="w-5 h-5 text-indigo-300"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">Control de Horas Chile</h1>
+          <p id="headerUserSubtitle" class="text-[11px] sm:text-xs text-slate-300 truncate">
+            Sin perfil configurado · Respaldo local privado
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas del encabezado -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="openModal('profileModal')" title="Mi Perfil Personal"
+          class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-medium">
+          <i data-lucide="user-circle" class="w-4 h-4 text-indigo-200"></i>
+          <span class="hidden sm:inline">Perfil</span>
+        </button>
+        <button onclick="openModal('shareAppModal')" title="Compartir App limpia"
+          class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-medium">
+          <i data-lucide="share-2" class="w-4 h-4 text-emerald-300"></i>
+          <span class="hidden sm:inline">Compartir</span>
+        </button>
+        <button id="btnInstallHeader" onclick="handleInstallClick()" title="Instalar acceso directo en celular"
+          class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-semibold shadow-sm">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Instalar App</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Resumen Fijo del Mes Actual -->
+    <div class="bg-slate-900/60 border-t border-white/10">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-3 sm:gap-5">
+          <div>
+            <span class="text-slate-400 text-[11px] block leading-none">Horas del mes</span>
+            <span id="stickyTotalHours" class="font-bold text-white">0h 00m <span class="text-slate-400 font-normal">(0,00 h)</span></span>
+          </div>
+          <div class="h-6 w-px bg-white/15"></div>
+          <div>
+            <span class="text-slate-400 text-[11px] block leading-none">Monto estimado</span>
+            <span id="stickyTotalAmount" class="font-extrabold text-emerald-400 text-sm sm:text-base">$0</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="autosaveBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-300 bg-white/5 px-2 py-1 rounded-lg">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="autosaveTimeText">Autoguardado activo</span>
+          </span>
+          <button onclick="openPdfModal()"
+            class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-5">
+
+    <!-- Aviso de Privacidad Personal (Visible si aún no registra correo personal) -->
+    <div id="privacyBanner" class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="bg-blue-100 p-2 rounded-xl text-blue-700 shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs sm:text-sm text-blue-900">
+          <p class="font-semibold">Tus datos son 100% privados y personales</p>
+          <p class="text-blue-800/90 mt-0.5">
+            Todo se guarda únicamente en tu dispositivo. Registra tu nombre y <strong>correo electrónico personal</strong> para tus respaldos en PDF y Google Drive personal (nunca se envía a correos corporativos).
+          </p>
+        </div>
+      </div>
+      <button onclick="openModal('profileModal')"
+        class="shrink-0 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition active:scale-95">
+        Configurar mi perfil
+      </button>
+    </div>
+
+    <!-- Aviso Inteligente de Respaldo Pendiente -->
+    <div id="backupReminderBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <div class="bg-amber-100 p-2 rounded-xl text-amber-700 shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs sm:text-sm text-amber-950">
+          <p id="backupReminderTitle" class="font-bold">Respaldo personal recomendado</p>
+          <p id="backupReminderSubtitle" class="text-amber-900/90 mt-0.5">
+            Tienes cambios sin respaldo en tu Google Drive o correo personal.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openModal('backupModal')"
+          class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition active:scale-95">
+          Respaldar ahora
+        </button>
+        <button onclick="dismissBackupReminder24h()"
+          class="bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95">
+          Recordar mañana
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DE CONTROLES: SELECTOR DE MES/AÑO + PARÁMETROS DE VALOR HORA -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Selector de Mes y Año (Desde Noviembre 2026) -->
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="calendar" class="w-5 h-5 text-indigo-600"></i>
+            <h2 class="font-bold text-slate-800 text-sm sm:text-base">Período de Registro</h2>
+          </div>
+          <span class="text-[11px] font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">
+            Desde Nov 2026
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="changeMonth(-1)" id="btnPrevMonth" title="Mes anterior"
+            class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <i data-lucide="chevron-left" class="w-5 h-5 text-slate-700"></i>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2 flex-1">
+            <select id="selectMonth" onchange="onPeriodSelectChange()"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+            <select id="selectYear" onchange="onPeriodSelectChange()"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </select>
+          </div>
+
+          <button onclick="changeMonth(1)" title="Mes siguiente"
+            class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 active:scale-95 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700"></i>
+          </button>
+        </div>
+
+        <!-- Acceso rápido a meses con registros guardados -->
+        <div id="savedMonthsBar" class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Meses con registros guardados</span>
+          </div>
+          <div id="savedMonthsList" class="flex flex-wrap gap-1.5 text-xs">
+            <span class="text-slate-400 italic">Aún no hay meses con horas registradas.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parámetros de Sueldo Mínimo y Valor Hora -->
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-emerald-600"></i>
+            <h2 class="font-bold text-slate-800 text-sm sm:text-base">Valor Hora Chile</h2>
+          </div>
+          <button onclick="restoreDefaultRates()" title="Restaurar base ($553.553 / $3.075,4)"
+            class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+            Restaurar base
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputMinWage" class="block text-[11px] font-semibold text-slate-500 mb-1">
+              Sueldo mensual ($)
+            </label>
+            <input id="inputMinWage" type="number" step="1" min="0"
+              oninput="onMinWageInput(this.value)"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="inputHourlyRate" class="block text-[11px] font-semibold text-slate-500 mb-1">
+              Valor Hora activo ($)
+            </label>
+            <input id="inputHourlyRate" type="number" step="0.1" min="0"
+              oninput="onHourlyRateInput(this.value)"
+              class="w-full bg-emerald-50/70 border border-emerald-300 rounded-xl px-3 py-2 text-sm font-extrabold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl px-3 py-2 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+          <span>Cálculo legal: <strong id="formulaDisplay">$553.553 ÷ 180 = $3.075,3</strong></span>
+          <span class="text-emerald-700 font-bold shrink-0">Activo: <span id="activeRateBadge">$3.075,4/h</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEYENDA DE TIPOS DE DÍA -->
+    <section class="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm">
+      <span class="font-semibold text-slate-500 mr-1">Referencias:</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Día hábil
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Sábado
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-medium">
+        <span class="w-2 h-2 rounded-full bg-rose-500"></span> Domingo
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-medium">
+        <span class="w-2 h-2 rounded-full bg-purple-600"></span> Feriado Chile
+      </span>
+    </section>
+
+    <!-- BARRA DE HERRAMIENTAS DE SEMANAS (ACORDEÓN INTELIGENTE) -->
+    <section class="bg-white border border-slate-200 rounded-2xl px-3.5 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-emerald-50 border border-emerald-200 p-1.5 rounded-xl text-emerald-700 shrink-0">
+          <i data-lucide="check-check" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <span id="monthProgressText" class="text-xs sm:text-sm font-bold text-slate-800 block leading-tight">
+            0 de 5 semanas completadas
+          </span>
+          <span class="text-[11px] text-slate-500">Oculta las semanas listas para despejar tu vista</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="goToToday(true)"
+          class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95 shadow-sm">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+          <span>Ir a Hoy</span>
+        </button>
+        <button onclick="collapseCompletedWeeks()"
+          class="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+          <span>Ocultar completadas</span>
+        </button>
+        <button onclick="toggleAllWeeks(true)"
+          class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95">
+          <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i>
+          <span>Contraer todas</span>
+        </button>
+        <button onclick="toggleAllWeeks(false)"
+          class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition active:scale-95">
+          <i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i>
+          <span>Desplegar todas</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- CONTENEDOR DE SEMANAS DEL MES -->
+    <section id="weeksContainer" class="space-y-3.5">
+      <!-- Renderizado dinámicamente por JavaScript -->
+    </section>
+
+    <!-- RESUMEN FINAL DEL MES -->
+    <section class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-lg space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div>
+          <h2 id="summaryMonthTitle" class="text-base sm:text-lg font-bold">Resumen de Diciembre 2026</h2>
+          <p class="text-xs text-slate-300">Cálculo automático según horas registradas y valor hora activo.</p>
+        </div>
+        <div class="text-left sm:text-right">
+          <span class="text-xs text-slate-400 block">Valor hora aplicado</span>
+          <span id="summaryRateUsed" class="text-sm font-bold text-indigo-300">$3.075,4</span>
+        </div>
+      </div>
+
+      <!-- Desglose por tipo de día -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+          <span class="text-[11px] text-slate-400 block">Días hábiles</span>
+          <span id="breakdownWeekday" class="text-sm font-bold text-white">0h 00m</span>
+        </div>
+        <div class="bg-sky-500/10 border border-sky-400/20 rounded-xl p-3">
+          <span class="text-[11px] text-sky-300 block">Sábados</span>
+          <span id="breakdownSaturday" class="text-sm font-bold text-sky-100">0h 00m</span>
+        </div>
+        <div class="bg-amber-500/10 border border-amber-400/20 rounded-xl p-3">
+          <span class="text-[11px] text-amber-300 block">Domingos</span>
+          <span id="breakdownSunday" class="text-sm font-bold text-amber-100">0h 00m</span>
+        </div>
+        <div class="bg-rose-500/10 border border-rose-400/20 rounded-xl p-3">
+          <span class="text-[11px] text-rose-300 block">Feriados</span>
+          <span id="breakdownHoliday" class="text-sm font-bold text-rose-100">0h 00m</span>
+        </div>
+      </div>
+
+      <!-- Totales Finales -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="bg-white/10 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs text-slate-300 block">Total Horas del Mes</span>
+            <span id="summaryTotalHours" class="text-xl sm:text-2xl font-extrabold text-white">0h 00m</span>
+          </div>
+          <span id="summaryTotalDecimal" class="text-sm font-semibold text-indigo-200 bg-indigo-500/20 px-3 py-1 rounded-lg">0,00 h</span>
+        </div>
+        <div class="bg-emerald-500/20 border border-emerald-400/30 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs text-emerald-200 block">Monto Total del Mes (CLP)</span>
+            <span id="summaryTotalAmount" class="text-2xl sm:text-3xl font-extrabold text-emerald-300">$0</span>
+          </div>
+          <i data-lucide="banknote" class="w-8 h-8 text-emerald-400/80"></i>
+        </div>
+      </div>
+
+      <!-- Botones de acción directa del mes -->
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button onclick="openPdfModal()"
+          class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl shadow">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Descargar / Enviar PDF</span>
+        </button>
+        <button onclick="openModal('backupModal')"
+          class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:scale-95 transition text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          <span>Respaldo y Drive Personal</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SECCIÓN DE RESPALDO Y ACCESO DIRECTO -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud-upload" class="w-5 h-5 text-indigo-600"></i>
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base">Respaldo Personal y Acceso Directo</h2>
+        </div>
+        <span id="lastSavedLabel" class="text-[11px] text-slate-500">Autoguardado local activo</span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600">
+        Guarda una copia de seguridad en tu <strong>Google Drive personal</strong> o envíala a tu <strong>correo personal</strong>. También puedes instalar esta aplicación en la pantalla de inicio de tu celular.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button onclick="openModal('backupModal')"
+          class="flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition active:scale-95">
+          <i data-lucide="database-backup" class="w-4 h-4"></i>
+          <span>Respaldar en Drive / JSON</span>
+        </button>
+        <button onclick="sendTextBackupToPersonalEmail()"
+          class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition active:scale-95">
+          <i data-lucide="mail" class="w-4 h-4"></i>
+          <span>Respaldo a mi Correo</span>
+        </button>
+        <button onclick="handleInstallClick()"
+          class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition active:scale-95">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Acceso directo celular</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="text-center text-[11px] text-slate-400 py-5 px-4 border-t border-slate-200 bg-white mt-6">
+    Control de Horas y Remuneración Chile · Almacenamiento local privado en tu dispositivo · Sin envío a correos corporativos.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODALES (POPUPS SIN SALIR DE LA APP)                                  -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. MODAL DE NOTA / RECORDATORIO DIARIO -->
+  <div id="noteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sticky-note" class="w-5 h-5 text-amber-500"></i>
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Nota / Recordatorio del Día</h3>
+            <p id="noteModalDateLabel" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <button onclick="closeModal('noteModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="noteTextarea" rows="4" placeholder="Escribe una breve nota o recordatorio para este día..."
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        <p class="text-[11px] text-slate-400">
+          Al guardar, el texto permanecerá oculto en la vista principal y podrás volver a abrirlo aquí cuando quieras.
+        </p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button onclick="deleteCurrentNote()" id="btnDeleteNote"
+          class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl transition">
+          Eliminar nota
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('noteModal')"
+            class="text-xs font-semibold text-slate-600 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+            Cancelar
+          </button>
+          <button onclick="saveCurrentNote()"
+            class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl transition shadow-sm">
+            Guardar nota
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL DE PERFIL PERSONAL -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-circle" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Perfil y Configuración Diaria</h3>
+        </div>
+        <button onclick="closeModal('profileModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+          Usa tu <strong>correo personal</strong> (ej. Gmail, Outlook, iCloud). Tus registros quedan únicamente en este dispositivo y los respaldos se dirigen solo a tu correo o Drive personal.
+        </div>
+        <div>
+          <label for="profileName" class="block text-xs font-semibold text-slate-600 mb-1">Nombre completo</label>
+          <input id="profileName" type="text" placeholder="Ingresa tu nombre y apellido"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="profileEmail" class="block text-xs font-semibold text-slate-600 mb-1">Correo electrónico personal</label>
+          <input id="profileEmail" type="email" placeholder="tunombre@gmail.com"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Descuento de Colación Predeterminado -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="profileDefaultLunch" class="text-xs font-bold text-slate-700">Colación predeterminada (min)</label>
+            <span class="text-[11px] text-slate-400">Se resta al total diario</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setQuickLunch(0)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">0 min</button>
+            <button type="button" onclick="setQuickLunch(30)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">30 min</button>
+            <button type="button" onclick="setQuickLunch(45)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">45 min</button>
+            <button type="button" onclick="setQuickLunch(60)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">60 min</button>
+          </div>
+          <input id="profileDefaultLunch" type="number" min="0" max="240" step="5" value="0"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Horario Habitual (Carga rápida con un toque) -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <div>
+            <span class="text-xs font-bold text-slate-700 block">Horario habitual (botón ⚡ Habitual)</span>
+            <span class="text-[11px] text-slate-500">Guarda tu turno típico para rellenar cualquier día con un toque.</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="profileHabitualStart" class="block text-[11px] font-semibold text-slate-500 mb-1">Ingreso habitual</label>
+              <input id="profileHabitualStart" type="time"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="profileHabitualEnd" class="block text-[11px] font-semibold text-slate-500 mb-1">Salida habitual</label>
+              <input id="profileHabitualEnd" type="time"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2 shrink-0">
+        <button onclick="closeModal('profileModal')"
+          class="text-xs font-semibold text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl transition">
+          Cancelar
+        </button>
+        <button onclick="saveProfile()"
+          class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl transition shadow-sm">
+          Guardar cambios
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL DE EXPORTAR PDF (1 O MÁS MESES) -->
+  <div id="pdfModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-down" class="w-5 h-5 text-emerald-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Exportar PDF (1 o más meses)</h3>
+        </div>
+        <button onclick="closeModal('pdfModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <p class="text-xs text-slate-600">
+          Selecciona uno o varios meses para generar tu reporte en PDF con el detalle por semanas, feriados de Chile, notas y monto total.
+        </p>
+
+        <!-- Lista de meses disponibles -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Meses disponibles para incluir</span>
+            <button onclick="toggleSelectAllPdfMonths()" class="text-xs font-semibold text-indigo-600 hover:underline">
+              Seleccionar todos
+            </button>
+          </div>
+          <div id="pdfMonthsChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+            <!-- Generado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Agregar cualquier otro mes desde Noviembre 2026 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <span class="text-[11px] font-semibold text-slate-600 block">¿Necesitas agregar otro mes (desde Nov 2026)?</span>
+          <div class="flex gap-2">
+            <select id="pdfExtraMonth" class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium"></select>
+            <select id="pdfExtraYear" class="w-24 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium"></select>
+            <button onclick="addExtraMonthToPdfList()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+              Agregar
+            </button>
+          </div>
+        </div>
+
+        <!-- Opción para incluir o excluir notas en el PDF -->
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer text-xs text-slate-700">
+          <input id="pdfIncludeNotes" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          <span><strong>Incluir notas / recordatorios diarios</strong> en el reporte PDF</span>
+        </label>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 space-y-2 shrink-0">
+        <button onclick="generatePdfAction('download')"
+          class="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm py-2.5 rounded-xl transition shadow-sm">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Descargar PDF</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="generatePdfAction('whatsapp')"
+            class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Enviar WhatsApp</span>
+          </button>
+          <button onclick="generatePdfAction('email')"
+            class="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            <span>A mi Correo</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL DE RESPALDO Y GOOGLE DRIVE PERSONAL -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="hard-drive" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Respaldo y Google Drive Personal</h3>
+        </div>
+        <button onclick="closeModal('backupModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-600">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-start gap-2.5">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+          <div>
+            <strong>Autoguardado local activo:</strong> Incluso publicada en <strong>GitHub Pages</strong>, tus datos se guardan solo en este navegador/teléfono. Respaldar en tu Google Drive o correo personal protege tu historial si borras el caché o cambias de equipo.
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Respaldo en tu Google Drive Personal</h4>
+          <p class="text-xs text-slate-600">
+            Genera tu archivo de respaldo completo (<code class="bg-slate-100 px-1 rounded">.json</code>) identificado con tu correo personal. En celular puedes enviarlo directo a la app de <strong>Google Drive</strong>; en computador puedes subirlo a tu Drive.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button onclick="shareOrDownloadJsonBackup(true)"
+              class="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+              <span>Respaldar en Drive / Compartir</span>
+            </button>
+            <a href="https://drive.google.com" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+              <span>Abrir mi Google Drive</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 space-y-2.5">
+          <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Exportar o Restaurar Copia (.json)</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="shareOrDownloadJsonBackup(false)"
+              class="flex items-center justify-center gap-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Descargar JSON</span>
+            </button>
+            <label class="flex items-center justify-center gap-1.5 border border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-700 font-semibold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Restaurar JSON</span>
+              <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Opción avanzada colapsable para Google Drive API -->
+        <details class="border border-slate-200 rounded-xl p-3 bg-slate-50">
+          <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            Configuración avanzada opcional (Google Drive API)
+          </summary>
+          <div class="mt-2.5 space-y-2 text-[11px] text-slate-600">
+            <p>
+              Por seguridad y privacidad, esta app funciona 100% sin servidor intermedio. Si cuentas con tu propio <strong>Google OAuth Client ID</strong> (Google Cloud Console) para sincronización directa vía API, puedes guardarlo aquí como referencia personal:
+            </p>
+            <input id="gdriveClientIdInput" type="text" placeholder="Opcional: Tu Google OAuth Client ID"
+              onchange="saveGdriveClientId(this.value)"
+              class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs" />
+            <p class="text-slate-500">
+              Para la mayoría de las personas, usar el botón <strong>"Respaldar en Drive / Compartir"</strong> o descargar el PDF es la forma más rápida y segura de respaldar en su Google Drive personal.
+            </p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL COMPARTIR APP LIMPIA -->
+  <div id="shareAppModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="share-2" class="w-5 h-5 text-emerald-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Compartir App con Otras Personas</h3>
+        </div>
+        <button onclick="closeModal('shareAppModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-600">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+          <strong>Privacidad garantizada:</strong> Al compartir esta aplicación, la otra persona recibe la app completamente vacía para registrar sus propios horarios y su propio correo personal. <strong>Tus registros nunca se comparten.</strong>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button onclick="shareAppVia('whatsapp')"
+            class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm py-2.5 rounded-xl transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Enviar enlace por WhatsApp</span>
+          </button>
+          <button onclick="shareAppVia('email')"
+            class="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm py-2.5 rounded-xl transition">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            <span>Enviar enlace por Correo</span>
+          </button>
+          <button onclick="shareAppVia('copy')"
+            class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 rounded-xl transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copiar enlace de la App</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL INSTALAR ACCESO DIRECTO EN CELULAR (PWA) -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="font-bold text-slate-800 text-sm">Instalar Acceso Directo en tu Celular</h3>
+        </div>
+        <button onclick="closeModal('installModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs text-slate-600">
+        <p>Agrega esta aplicación a la pantalla principal de tu celular para abrirla con un toque como cualquier otra app:</p>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> En Android (Chrome)
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>Toca el menú de <strong>tres puntos (⋮)</strong> en la esquina superior derecha.</li>
+            <li>Selecciona <strong>"Agregar a la pantalla principal"</strong> o <strong>"Instalar aplicación"</strong>.</li>
+            <li>Confirma tocando <strong>Agregar</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span> En iPhone / iPad (Safari)
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba) en la barra inferior.</li>
+            <li>Desliza hacia abajo y elige <strong>"Agregar a inicio"</strong>.</li>
+            <li>Toca <strong>Agregar</strong> en la esquina superior derecha.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button onclick="closeModal('installModal')"
+          class="text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-xl">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT DE LA APLICACIÓN                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES Y ESTADO INICIAL (SIN DATOS INVENTADOS)
+    // =========================================================================
+    const STORAGE_KEY = 'control_horas_chile_v1';
+    const DEFAULT_MIN_WAGE = 553553;
+    const DEFAULT_HOURLY_RATE = 3075.4;
+
+    const MONTH_NAMES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const DAY_SHORT_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+    // Estado global de la aplicación (inicia vacío de registros)
+    let appState = {
+      profile: {
+        name: '',
+        email: '',
+        gdriveClientId: ''
+      },
+      settings: {
+        minWage: DEFAULT_MIN_WAGE,
+        hourlyRate: DEFAULT_HOURLY_RATE,
+        defaultLunch: 0,
+        habitualStart: '',
+        habitualEnd: ''
+      },
+      // Estructura: records["2026-12"]["2026-12-01"] = { start: "08:30", end: "17:30", lunch: 0, note: "" }
+      records: {},
+      // Estructura: weekStates["2026-12"][weekIndex] = { collapsed: false, manualCompleted: false }
+      weekStates: {},
+      lastSaved: null,
+      lastModifiedAt: null,
+      lastBackupAt: null,
+      backupReminderDismissedUntil: null
+    };
+
+    // Vista inicial por defecto: Diciembre 2026
+    let currentYear = 2026;
+    let currentMonth = 11; // 0-indexed (11 = Diciembre)
+
+    // Variables auxiliares para modales
+    let activeNoteDateKey = null;
+    let pdfExtraMonths = [];
+    let deferredInstallPrompt = null;
+
+    // =========================================================================
+    // 2. MOTOR DE FERIADOS LEGALES DE CHILE (2026 EN ADELANTE)
+    // =========================================================================
+    /**
+     * Calcula la fecha de Domingo de Pascua (algoritmo de Meeus/Jones/Butcher)
+     */
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1; // 0-indexed
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month, day);
+    }
+
+    /**
+     * Aplica traslado de Ley 19.668 (San Pedro y San Pablo / Encuentro de Dos Mundos):
+     * Si cae martes (2), miércoles (3) o jueves (4) -> lunes anterior.
+     * Si cae viernes (5) -> lunes siguiente.
+     */
+    function applyLaw19668(year, monthIndex, day) {
+      const date = new Date(year, monthIndex, day);
+      const dow = date.getDay();
+      if (dow === 2) date.setDate(date.getDate() - 1);
+      else if (dow === 3) date.setDate(date.getDate() - 2);
+      else if (dow === 4) date.setDate(date.getDate() - 3);
+      else if (dow === 5) date.setDate(date.getDate() + 3);
+      return date;
+    }
+
+    /**
+     * Formatea una fecha a clave YYYY-MM-DD
+     */
+    function toDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Retorna un mapa { "YYYY-MM-DD": { name: string, irrenunciable: boolean } }
+     * con todos los feriados legales oficiales de Chile para el año indicado.
+     */
+    function getChileHolidays(year) {
+      const holidays = {};
+      const add = (m, d, name, irrenunciable = false) => {
+        const key = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        holidays[key] = { name, irrenunciable };
+      };
+
+      // Feriados Fijos
+      add(0, 1, 'Año Nuevo', true);
+      add(4, 1, 'Día Nacional del Trabajo', true);
+      add(4, 21, 'Día de las Glorias Navales');
+      add(6, 16, 'Día de la Virgen del Carmen');
+      add(7, 15, 'Asunción de la Virgen');
+      add(8, 18, 'Independencia Nacional', true);
+      add(8, 19, 'Día de las Glorias del Ejército', true);
+      add(10, 1, 'Día de Todos los Santos');
+      add(11, 8, 'Inmaculada Concepción');
+      add(11, 25, 'Navidad', true);
+
+      // Semana Santa (Viernes Santo y Sábado Santo)
+      const easter = getEasterSunday(year);
+      const goodFriday = new Date(easter);
+      goodFriday.setDate(easter.getDate() - 2);
+      const holySaturday = new Date(easter);
+      holySaturday.setDate(easter.getDate() - 1);
+      holidays[toDateKey(goodFriday)] = { name: 'Viernes Santo', irrenunciable: false };
+      holidays[toDateKey(holySaturday)] = { name: 'Sábado Santo', irrenunciable: false };
+
+      // Día Nacional de los Pueblos Indígenas (Solsticio de invierno austral)
+      // En Chile: 20 de junio en años bisiestos (ej. 2028, 2032), 21 de junio en los demás (2026, 2027, 2029, 2030)
+      const solsticeDay = (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) ? 20 : 21;
+      add(5, solsticeDay, 'Día Nacional de los Pueblos Indígenas');
+
+      // San Pedro y San Pablo (29 jun - Ley 19.668)
+      const sanPedro = applyLaw19668(year, 5, 29);
+      holidays[toDateKey(sanPedro)] = { name: 'San Pedro y San Pablo', irrenunciable: false };
+
+      // Encuentro de Dos Mundos (12 oct - Ley 19.668)
+      const encuentro = applyLaw19668(year, 9, 12);
+      holidays[toDateKey(encuentro)] = { name: 'Encuentro de Dos Mundos', irrenunciable: false };
+
+      // Feriado adicional de Fiestas Patrias (Leyes 20.215 y 20.983)
+      const sep18Dow = new Date(year, 8, 18).getDay();
+      if (sep18Dow === 2) { // 18 sep martes -> 17 sep lunes
+        add(8, 17, 'Feriado Adicional Fiestas Patrias');
+      } else if (sep18Dow === 3) { // 18 sep miércoles, 19 jueves -> 20 sep viernes
+        add(8, 20, 'Feriado Adicional Fiestas Patrias');
+      } else if (sep18Dow === 6) { // 18 sep sábado -> 17 sep viernes
+        add(8, 17, 'Feriado Adicional Fiestas Patrias');
+      }
+
+      // Día de las Iglesias Evangélicas y Protestantes (31 oct - Ley 20.299)
+      const oct31 = new Date(year, 9, 31);
+      const oct31Dow = oct31.getDay();
+      if (oct31Dow === 2) { // Martes -> viernes anterior (27 oct)
+        add(9, 27, 'Día de las Iglesias Evangélicas y Protestantes');
+      } else if (oct31Dow === 3) { // Miércoles -> viernes siguiente (2 nov)
+        add(10, 2, 'Día de las Iglesias Evangélicas y Protestantes');
+      } else {
+        add(9, 31, 'Día de las Iglesias Evangélicas y Protestantes');
+      }
+
+      return holidays;
+    }
+
+    // =========================================================================
+    // 3. PERSISTENCIA LOCAL (AUTOGUARDADO) Y FORMATEO CHILENO
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            profile: { name: '', email: '', gdriveClientId: '', ...(parsed.profile || {}) },
+            settings: {
+              minWage: typeof parsed.settings?.minWage === 'number' ? parsed.settings.minWage : DEFAULT_MIN_WAGE,
+              hourlyRate: typeof parsed.settings?.hourlyRate === 'number' ? parsed.settings.hourlyRate : DEFAULT_HOURLY_RATE,
+              defaultLunch: typeof parsed.settings?.defaultLunch === 'number' ? parsed.settings.defaultLunch : 0,
+              habitualStart: parsed.settings?.habitualStart || '',
+              habitualEnd: parsed.settings?.habitualEnd || ''
+            },
+            records: parsed.records || {},
+            weekStates: parsed.weekStates || {},
+            lastSaved: parsed.lastSaved || null,
+            lastModifiedAt: parsed.lastModifiedAt || null,
+            lastBackupAt: parsed.lastBackupAt || null,
+            backupReminderDismissedUntil: parsed.backupReminderDismissedUntil || null
+          };
+        }
+      } catch (err) {
+        console.error('Error al cargar datos locales:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        const now = new Date();
+        appState.lastSaved = now.toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateAutosaveUI(now);
+      } catch (err) {
+        console.error('Error al guardar en localStorage:', err);
+        showToast('No se pudo guardar en el dispositivo (almacenamiento lleno).', 'error');
+      }
+    }
+
+    function updateAutosaveUI(dateObj) {
+      const timeStr = dateObj.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      const badgeText = document.getElementById('autosaveTimeText');
+      const lastLabel = document.getElementById('lastSavedLabel');
+      if (badgeText) badgeText.textContent = `Guardado ${timeStr}`;
+      if (lastLabel) lastLabel.textContent = `Último autoguardado: ${timeStr}`;
+    }
+
+    function formatCLP(amount) {
+      return '$' + Math.round(amount).toLocaleString('es-CL');
+    }
+
+    function formatDecimalCL(num, decimals = 2) {
+      return num.toLocaleString('es-CL', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatRateCL(rate) {
+      const hasDecimals = Math.abs(rate % 1) > 0.001;
+      return '$' + rate.toLocaleString('es-CL', {
+        minimumFractionDigits: hasDecimals ? 1 : 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function minutesToHM(totalMinutes) {
+      const mins = Math.round(totalMinutes);
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    /**
+     * Calcula minutos netos trabajados entre ingreso y salida (soporta cruce de medianoche y descuento de colación)
+     */
+    function calcWorkedMinutes(start, end, lunchMinutes = 0) {
+      if (!start || !end) return 0;
+      const [sh, sm] = start.split(':').map(Number);
+      const [eh, em] = end.split(':').map(Number);
+      if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
+      let startMin = sh * 60 + sm;
+      let endMin = eh * 60 + em;
+      if (endMin <= startMin) {
+        endMin += 24 * 60; // Turno nocturno que cruza medianoche
+      }
+      const lunch = Math.max(0, parseInt(lunchMinutes, 10) || 0);
+      return Math.max(0, (endMin - startMin) - lunch);
+    }
+
+    function getTodayDateKey() {
+      return toDateKey(new Date());
+    }
+
+    function goToToday(shouldScroll = true) {
+      const now = new Date();
+      let targetY = now.getFullYear();
+      let targetM = now.getMonth();
+
+      // Si el reloj del dispositivo está antes de Noviembre 2026, abrir Diciembre 2026
+      if (targetY < 2026 || (targetY === 2026 && targetM < 10)) {
+        targetY = 2026;
+        targetM = 11;
+      }
+
+      currentYear = targetY;
+      currentMonth = targetM;
+      document.getElementById('selectYear').value = String(currentYear);
+      populateMonthSelect('selectMonth', currentYear, currentMonth);
+
+      // Asegurar que la semana de hoy quede desplegada si hoy pertenece al mes abierto
+      const todayKey = getTodayDateKey();
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+      weeks.forEach((weekDays, wIdx) => {
+        if (weekDays.some(d => toDateKey(d) === todayKey)) {
+          const wState = getWeekState(mKey, wIdx);
+          wState.collapsed = false;
+        }
+      });
+
+      renderCurrentMonth();
+
+      if (shouldScroll) {
+        setTimeout(() => {
+          const todayEl = document.getElementById(`dayRow-${todayKey}`);
+          if (todayEl) {
+            todayEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 120);
+      }
+    }
+
+    // =========================================================================
+    // 4. PERFIL PERSONAL Y CONFIGURACIÓN DE SUELDO / VALOR HORA
+    // =========================================================================
+    function syncProfileUI() {
+      const { name, email, gdriveClientId } = appState.profile;
+      const subtitle = document.getElementById('headerUserSubtitle');
+      const banner = document.getElementById('privacyBanner');
+
+      if (name || email) {
+        subtitle.textContent = `${name || 'Usuario'}${email ? ' · ' + email : ' · Respaldo local privado'}`;
+      } else {
+        subtitle.textContent = 'Sin perfil configurado · Respaldo local privado';
+      }
+
+      if (banner) {
+        banner.classList.toggle('hidden', Boolean(email));
+      }
+
+      document.getElementById('profileName').value = name || '';
+      document.getElementById('profileEmail').value = email || '';
+      document.getElementById('profileDefaultLunch').value = appState.settings.defaultLunch || 0;
+      document.getElementById('profileHabitualStart').value = appState.settings.habitualStart || '';
+      document.getElementById('profileHabitualEnd').value = appState.settings.habitualEnd || '';
+      const gInput = document.getElementById('gdriveClientIdInput');
+      if (gInput) gInput.value = gdriveClientId || '';
+    }
+
+    function setQuickLunch(mins) {
+      document.getElementById('profileDefaultLunch').value = mins;
+    }
+
+    function saveProfile() {
+      const name = document.getElementById('profileName').value.trim();
+      const email = document.getElementById('profileEmail').value.trim();
+      const defaultLunch = Math.max(0, parseInt(document.getElementById('profileDefaultLunch').value, 10) || 0);
+      const habitualStart = document.getElementById('profileHabitualStart').value || '';
+      const habitualEnd = document.getElementById('profileHabitualEnd').value || '';
+
+      appState.profile.name = name;
+      appState.profile.email = email;
+      appState.settings.defaultLunch = defaultLunch;
+      appState.settings.habitualStart = habitualStart;
+      appState.settings.habitualEnd = habitualEnd;
+
+      saveState();
+      syncProfileUI();
+      renderCurrentMonth();
+      closeModal('profileModal');
+      showToast('Perfil y configuración diaria guardados.', 'success');
+    }
+
+    function saveGdriveClientId(value) {
+      appState.profile.gdriveClientId = (value || '').trim();
+      saveState();
+      showToast('Referencia de Google Drive API guardada localmente.', 'info');
+    }
+
+    function syncSettingsUI() {
+      const minWage = appState.settings.minWage;
+      const hourlyRate = appState.settings.hourlyRate;
+      const calcFromWage = minWage / 180;
+
+      const minWageInput = document.getElementById('inputMinWage');
+      const hourlyInput = document.getElementById('inputHourlyRate');
+      const formulaEl = document.getElementById('formulaDisplay');
+      const activeBadge = document.getElementById('activeRateBadge');
+
+      if (minWageInput && document.activeElement !== minWageInput) {
+        minWageInput.value = minWage;
+      }
+      if (hourlyInput && document.activeElement !== hourlyInput) {
+        hourlyInput.value = hourlyRate;
+      }
+      if (formulaEl) {
+        formulaEl.textContent = `${formatCLP(minWage)} ÷ 180 = ${formatRateCL(Math.round(calcFromWage * 10) / 10)}`;
+      }
+      if (activeBadge) {
+        activeBadge.textContent = `${formatRateCL(hourlyRate)}/h`;
+      }
+    }
+
+    function onMinWageInput(value) {
+      const parsed = parseFloat(value);
+      const minWage = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+      const calculatedRate = Math.round((minWage / 180) * 10) / 10;
+
+      appState.settings.minWage = minWage;
+      appState.settings.hourlyRate = calculatedRate;
+
+      const hourlyInput = document.getElementById('inputHourlyRate');
+      if (hourlyInput) hourlyInput.value = calculatedRate;
+
+      syncSettingsUI();
+      saveState();
+      renderCurrentMonth();
+    }
+
+    function onHourlyRateInput(value) {
+      const parsed = parseFloat(value);
+      appState.settings.hourlyRate = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+
+      syncSettingsUI();
+      saveState();
+      renderCurrentMonth();
+    }
+
+    function restoreDefaultRates() {
+      appState.settings.minWage = DEFAULT_MIN_WAGE;
+      appState.settings.hourlyRate = DEFAULT_HOURLY_RATE;
+      const minWageInput = document.getElementById('inputMinWage');
+      const hourlyInput = document.getElementById('inputHourlyRate');
+      if (minWageInput) minWageInput.value = DEFAULT_MIN_WAGE;
+      if (hourlyInput) hourlyInput.value = DEFAULT_HOURLY_RATE;
+
+      syncSettingsUI();
+      saveState();
+      renderCurrentMonth();
+      showToast('Valores restaurados: $553.553 mensual / $3.075,4 por hora.', 'success');
+    }
+
+    // =========================================================================
+    // 5. SELECTORES DE MES Y AÑO (DESDE NOVIEMBRE 2026 EN ADELANTE)
+    // =========================================================================
+    function getMonthKey(year, monthIndex) {
+      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+    }
+
+    function initPeriodSelectors() {
+      const maxYear = Math.max(2035, new Date().getFullYear() + 5);
+      const yearOptions = [];
+      for (let y = 2026; y <= maxYear; y++) {
+        yearOptions.push(`<option value="${y}">${y}</option>`);
+      }
+      const yearHtml = yearOptions.join('');
+
+      const selectYear = document.getElementById('selectYear');
+      const pdfExtraYear = document.getElementById('pdfExtraYear');
+      if (selectYear) {
+        selectYear.innerHTML = yearHtml;
+        selectYear.value = String(currentYear);
+      }
+      if (pdfExtraYear) {
+        pdfExtraYear.innerHTML = yearHtml;
+        pdfExtraYear.value = String(currentYear);
+        pdfExtraYear.onchange = () => {
+          const y = parseInt(pdfExtraYear.value, 10);
+          populateMonthSelect('pdfExtraMonth', y, y === 2026 ? 10 : 0);
+        };
+      }
+
+      populateMonthSelect('selectMonth', currentYear, currentMonth);
+      populateMonthSelect('pdfExtraMonth', currentYear, currentMonth);
+    }
+
+    function populateMonthSelect(selectId, year, selectedMonth) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const startMonth = year === 2026 ? 10 : 0; // Desde Noviembre 2026
+      const options = [];
+      for (let m = startMonth; m <= 11; m++) {
+        options.push(`<option value="${m}">${MONTH_NAMES[m]}</option>`);
+      }
+      sel.innerHTML = options.join('');
+      const clampedMonth = Math.max(startMonth, Math.min(11, selectedMonth));
+      sel.value = String(clampedMonth);
+    }
+
+    function onPeriodSelectChange() {
+      const newYear = parseInt(document.getElementById('selectYear').value, 10);
+      let newMonth = parseInt(document.getElementById('selectMonth').value, 10);
+
+      if (newYear === 2026 && newMonth < 10) {
+        newMonth = 10;
+      }
+
+      if (newYear !== currentYear) {
+        populateMonthSelect('selectMonth', newYear, newMonth);
+        newMonth = parseInt(document.getElementById('selectMonth').value, 10);
+      }
+
+      currentYear = newYear;
+      currentMonth = newMonth;
+      renderCurrentMonth();
+    }
+
+    function changeMonth(delta) {
+      let y = currentYear;
+      let m = currentMonth + delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+
+      // Límite mínimo: Noviembre 2026
+      if (y < 2026 || (y === 2026 && m < 10)) {
+        showToast('El registro está disponible desde Noviembre 2026 en adelante.', 'info');
+        return;
+      }
+      currentYear = y;
+      currentMonth = m;
+      document.getElementById('selectYear').value = String(currentYear);
+      populateMonthSelect('selectMonth', currentYear, currentMonth);
+      renderCurrentMonth();
+    }
+
+    function jumpToMonth(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      currentYear = y;
+      currentMonth = m - 1;
+      document.getElementById('selectYear').value = String(currentYear);
+      populateMonthSelect('selectMonth', currentYear, currentMonth);
+      renderCurrentMonth();
+    }
+
+    function getSavedMonthKeys() {
+      const keys = [];
+      for (const [mKey, daysObj] of Object.entries(appState.records)) {
+        const hasData = Object.values(daysObj || {}).some(d => d && (d.start || d.end || (d.note && d.note.trim())));
+        if (hasData) keys.push(mKey);
+      }
+      return keys.sort();
+    }
+
+    function renderSavedMonthsBar() {
+      const container = document.getElementById('savedMonthsList');
+      const keys = getSavedMonthKeys();
+      if (keys.length === 0) {
+        container.innerHTML = '<span class="text-slate-400 italic">Aún no hay meses con horas registradas.</span>';
+        return;
+      }
+      const activeKey = getMonthKey(currentYear, currentMonth);
+      container.innerHTML = keys.map(k => {
+        const [y, m] = k.split('-').map(Number);
+        const label = `${MONTH_NAMES[m - 1].slice(0, 3)} ${y}`;
+        const isActive = k === activeKey;
+        return `
+          <button onclick="jumpToMonth('${k}')"
+            class="px-2.5 py-1 rounded-lg font-semibold transition ${
+              isActive
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700'
+            }">
+            ${label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO POR SEMANAS Y REGISTRO DE HORAS
+    // =========================================================================
+    /**
+     * Agrupa todos los días del mes en semanas calendario (Lunes a Domingo)
+     */
+    function buildWeeksForMonth(year, monthIndex) {
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const weeks = [];
+      let currentWeek = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, monthIndex, d);
+        const dow = dateObj.getDay(); // 0=Dom, 1=Lun ... 6=Sáb
+        // Si es lunes y ya hay días en la semana actual, iniciar nueva semana
+        if (dow === 1 && currentWeek.length > 0) {
+          weeks.push(currentWeek);
+          currentWeek = [];
+        }
+        currentWeek.push(dateObj);
+      }
+      if (currentWeek.length > 0) weeks.push(currentWeek);
+      return weeks;
+    }
+
+    /**
+     * Obtiene o inicializa el estado visual (contraído y completado manual) de una semana
+     */
+    function getWeekState(monthKey, wIdx) {
+      if (!appState.weekStates[monthKey]) appState.weekStates[monthKey] = {};
+      if (!appState.weekStates[monthKey][wIdx]) {
+        appState.weekStates[monthKey][wIdx] = { collapsed: false, manualCompleted: false };
+      }
+      return appState.weekStates[monthKey][wIdx];
+    }
+
+    /**
+     * Evalúa el avance de días hábiles (lun-vie no feriados) y el estado completado de la semana
+     */
+    function getWeekProgressInfo(weekDays, monthRecords, holidays, monthKey, wIdx) {
+      let totalWeekdays = 0;
+      let filledWeekdays = 0;
+      let anyFilledDay = false;
+
+      weekDays.forEach(dateObj => {
+        const dKey = toDateKey(dateObj);
+        const dow = dateObj.getDay();
+        const isHoliday = Boolean(holidays[dKey]);
+        const rec = monthRecords[dKey];
+        const hasHours = Boolean(rec && rec.start && rec.end);
+
+        if (hasHours) anyFilledDay = true;
+        if (dow >= 1 && dow <= 5 && !isHoliday) {
+          totalWeekdays++;
+          if (hasHours) filledWeekdays++;
+        }
+      });
+
+      const wState = getWeekState(monthKey, wIdx);
+      const isAutoCompleted = totalWeekdays > 0 && filledWeekdays === totalWeekdays;
+      const isManualCompleted = Boolean(wState.manualCompleted);
+      const isCompleted = isAutoCompleted || isManualCompleted;
+
+      return {
+        totalWeekdays,
+        filledWeekdays,
+        anyFilledDay,
+        isAutoCompleted,
+        isManualCompleted,
+        isCompleted,
+        collapsed: Boolean(wState.collapsed)
+      };
+    }
+
+    function buildWeekStatusBadgeHtml(progress) {
+      if (progress.isCompleted) {
+        return `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Completada</span>`;
+      }
+      if (progress.filledWeekdays > 0 || progress.anyFilledDay) {
+        return `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">${progress.filledWeekdays}/${progress.totalWeekdays} días hábiles</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Sin registros</span>`;
+    }
+
+    function toggleWeekCollapse(wIdx) {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const wState = getWeekState(mKey, wIdx);
+      wState.collapsed = !wState.collapsed;
+      saveState();
+      applyWeekCollapseUI(wIdx, wState.collapsed);
+    }
+
+    function applyWeekCollapseUI(wIdx, isCollapsed) {
+      const content = document.getElementById(`weekContent-${wIdx}`);
+      const chevron = document.getElementById(`weekChevron-${wIdx}`);
+      const label = document.getElementById(`weekToggleLabel-${wIdx}`);
+      if (content) content.classList.toggle('is-collapsed', isCollapsed);
+      if (chevron) chevron.classList.toggle('is-rotated', isCollapsed);
+      if (label) label.textContent = isCollapsed ? 'Desplegar' : 'Ocultar';
+    }
+
+    function toggleWeekManualComplete(wIdx, event) {
+      if (event) event.stopPropagation();
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const wState = getWeekState(mKey, wIdx);
+      wState.manualCompleted = !wState.manualCompleted;
+
+      // Al marcar manualmente como completada, contraer automáticamente para despejar la visual
+      if (wState.manualCompleted) {
+        wState.collapsed = true;
+        showToast(`Semana ${wIdx + 1} marcada como completada y ocultada.`, 'success');
+      } else {
+        wState.collapsed = false;
+        showToast(`Semana ${wIdx + 1} marcada como pendiente.`, 'info');
+      }
+
+      saveState();
+      renderCurrentMonth();
+    }
+
+    function collapseCompletedWeeks() {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const monthRecords = appState.records[mKey] || {};
+      const holidays = getChileHolidays(currentYear);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+      let count = 0;
+
+      weeks.forEach((weekDays, wIdx) => {
+        const progress = getWeekProgressInfo(weekDays, monthRecords, holidays, mKey, wIdx);
+        if (progress.isCompleted) {
+          const wState = getWeekState(mKey, wIdx);
+          wState.collapsed = true;
+          applyWeekCollapseUI(wIdx, true);
+          count++;
+        }
+      });
+
+      saveState();
+      if (count > 0) {
+        showToast(`Se ocultaron ${count} semana${count > 1 ? 's' : ''} completada${count > 1 ? 's' : ''}.`, 'success');
+      } else {
+        showToast('Aún no hay semanas completadas para ocultar.', 'info');
+      }
+    }
+
+    function toggleAllWeeks(collapse) {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+      weeks.forEach((_, wIdx) => {
+        const wState = getWeekState(mKey, wIdx);
+        wState.collapsed = collapse;
+        applyWeekCollapseUI(wIdx, collapse);
+      });
+      saveState();
+    }
+
+    function renderCurrentMonth() {
+      // Habilitar/deshabilitar botón mes anterior
+      const btnPrev = document.getElementById('btnPrevMonth');
+      btnPrev.disabled = (currentYear === 2026 && currentMonth === 10);
+
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const monthRecords = appState.records[mKey] || {};
+      const holidays = getChileHolidays(currentYear);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+      const container = document.getElementById('weeksContainer');
+
+      container.innerHTML = weeks.map((weekDays, wIdx) => {
+        const weekNum = wIdx + 1;
+        const firstDay = weekDays[0];
+        const lastDay = weekDays[weekDays.length - 1];
+        const rangeLabel = `${DAY_SHORT_NAMES[firstDay.getDay()]} ${firstDay.getDate()} al ${DAY_SHORT_NAMES[lastDay.getDay()]} ${lastDay.getDate()} ${MONTH_NAMES[currentMonth].slice(0, 3).toLowerCase()}`;
+        const progress = getWeekProgressInfo(weekDays, monthRecords, holidays, mKey, wIdx);
+
+        const rowsHtml = weekDays.map(dateObj => {
+          const dKey = toDateKey(dateObj);
+          const dow = dateObj.getDay();
+          const holiday = holidays[dKey] || null;
+          const isToday = dKey === getTodayDateKey();
+          const rec = monthRecords[dKey] || { start: '', end: '', lunch: undefined, note: '' };
+          const hasTimes = Boolean(rec.start || rec.end);
+          const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (hasTimes ? (appState.settings.defaultLunch || 0) : 0);
+          const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+          const decHours = mins / 60;
+          const dayAmount = decHours * appState.settings.hourlyRate;
+          const hasNote = Boolean(rec.note && rec.note.trim().length > 0);
+
+          // Estilos y etiquetas según tipo de día (Sábado ámbar, Domingo coral/rojo, Feriado violeta)
+          let rowBg = 'bg-white';
+          let badgeHtml = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Hábil</span>';
+
+          if (holiday) {
+            rowBg = 'bg-purple-50/70';
+            const weekendSuffix = (dow === 0 || dow === 6) ? ` (${DAY_SHORT_NAMES[dow]})` : '';
+            badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">Feriado${weekendSuffix}: ${holiday.name}</span>`;
+          } else if (dow === 6) {
+            rowBg = 'bg-amber-50/60';
+            badgeHtml = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Sábado</span>';
+          } else if (dow === 0) {
+            rowBg = 'bg-rose-50/60';
+            badgeHtml = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">Domingo</span>';
+          }
+
+          const todayClasses = isToday ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/40' : '';
+          const todayBadge = isToday ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white tracking-wide">HOY</span>' : '';
+
+          return `
+            <div id="dayRow-${dKey}" class="${rowBg} ${todayClasses} px-3 sm:px-4 py-3 border-b border-slate-100 last:border-b-0 flex flex-col gap-2.5">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                <!-- Fecha y Etiqueta -->
+                <div class="flex items-center justify-between md:justify-start gap-2 md:w-56 shrink-0">
+                  <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-bold text-slate-800">
+                        ${DAY_SHORT_NAMES[dow]} ${dateObj.getDate()} ${MONTH_NAMES[currentMonth].slice(0, 3)}
+                      </span>
+                      ${todayBadge}
+                    </div>
+                    <div class="mt-0.5 flex flex-wrap gap-1">${badgeHtml}</div>
+                  </div>
+                  <!-- Total del día en móvil -->
+                  <div class="md:hidden text-right">
+                    <span id="dayTotalMob-${dKey}" class="block text-xs font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}">
+                      ${mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(decHours)} h)` : '0h 00m'}
+                    </span>
+                    <span id="dayAmtMob-${dKey}" class="block text-[11px] font-bold ${mins > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+                      ${mins > 0 ? formatCLP(dayAmount) : '$0'}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Inputs de Ingreso, Salida y Colación -->
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 justify-between md:justify-end">
+                  <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-none">
+                    <div class="sm:w-28">
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ingreso</label>
+                      <input id="inStart-${dKey}" type="time" value="${rec.start || ''}"
+                        onchange="updateDayTime('${dKey}', 'start', this.value)"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div class="sm:w-28">
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Salida</label>
+                      <input id="inEnd-${dKey}" type="time" value="${rec.end || ''}"
+                        onchange="updateDayTime('${dKey}', 'end', this.value)"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div class="sm:w-20">
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Colac. (m)</label>
+                      <input id="inLunch-${dKey}" type="number" min="0" max="240" step="5" value="${hasTimes ? lunchVal : ''}" placeholder="${appState.settings.defaultLunch || 0}"
+                        onchange="updateDayLunch('${dKey}', this.value)"
+                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+
+                  <!-- Total del día en escritorio -->
+                  <div class="hidden md:block w-28 text-right shrink-0">
+                    <span id="dayTotalDesk-${dKey}" class="block text-sm font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}">
+                      ${minutesToHM(mins)}
+                    </span>
+                    <span id="dayDecDesk-${dKey}" class="block text-[11px] font-semibold ${mins > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+                      ${formatDecimalCL(decHours)} h · ${formatCLP(dayAmount)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Barra compacta de acciones rápidas por día -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100/80">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="markNow('${dKey}')" title="Marcar hora exacta actual"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition active:scale-95">
+                    <span>⏱️ Ahora</span>
+                  </button>
+                  <button onclick="applyHabitual('${dKey}')" title="Aplicar horario habitual guardado"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition active:scale-95">
+                    <span>⚡ Habitual</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openNoteModal('${dKey}', '${DAY_SHORT_NAMES[dow]} ${dateObj.getDate()} de ${MONTH_NAMES[currentMonth]} ${currentYear}')"
+                    id="noteBtn-${dKey}" title="${hasNote ? 'Ver o editar nota guardada' : 'Agregar nota o recordatorio'}"
+                    class="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition active:scale-95 ${
+                      hasNote
+                        ? 'bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }">
+                    <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i>
+                    <span>Nota</span>
+                    ${hasNote ? '<span class="w-2 h-2 rounded-full bg-amber-500 absolute -top-0.5 -right-0.5"></span>' : ''}
+                  </button>
+                  ${hasTimes ? `
+                    <button onclick="clearDayTime('${dKey}')" title="Limpiar horario del día"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition active:scale-95">
+                      <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white border ${progress.isCompleted ? 'border-emerald-300' : 'border-slate-200'} rounded-2xl shadow-sm overflow-hidden transition-colors">
+            <!-- Cabecera de Semana (Siempre visible, clickeable para desplegar/ocultar) -->
+            <div onclick="toggleWeekCollapse(${wIdx})"
+              class="${progress.isCompleted ? 'bg-emerald-50/70' : 'bg-slate-100/80'} hover:bg-slate-100 cursor-pointer select-none px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
+
+              <!-- Izquierda: Título, Rango e Insignia de estado -->
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="${progress.isCompleted ? 'bg-emerald-600' : 'bg-indigo-600'} text-white text-xs font-bold px-2.5 py-0.5 rounded-lg">
+                  Semana ${weekNum}
+                </span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-700">· ${rangeLabel}</span>
+                <span id="weekBadge-${wIdx}">${buildWeekStatusBadgeHtml(progress)}</span>
+              </div>
+
+              <!-- Derecha: Resumen siempre visible + Marcar lista + Botón Ocultar/Desplegar -->
+              <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+                <div class="flex items-center gap-2 text-xs bg-white/90 border border-slate-200/80 px-2.5 py-1 rounded-xl">
+                  <span id="weekHeaderHours-${wIdx}" class="font-bold text-indigo-700">0,00 hrs</span>
+                  <span class="text-slate-300">|</span>
+                  <span id="weekHeaderAmount-${wIdx}" class="font-extrabold text-emerald-700">$0</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="toggleWeekManualComplete(${wIdx}, event)"
+                    title="${progress.isManualCompleted ? 'Desmarcar semana completada' : 'Marcar semana como completada y ocultar'}"
+                    class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition active:scale-95 ${
+                      progress.isManualCompleted
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                    }">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">${progress.isManualCompleted ? 'Lista' : 'Marcar lista'}</span>
+                  </button>
+
+                  <button type="button"
+                    class="flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition">
+                    <span id="weekToggleLabel-${wIdx}">${progress.collapsed ? 'Desplegar' : 'Ocultar'}</span>
+                    <i id="weekChevron-${wIdx}" data-lucide="chevron-up" class="w-4 h-4 chevron-icon ${progress.collapsed ? 'is-rotated' : ''}"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cuerpo Colapsable (Acordeón) -->
+            <div id="weekContent-${wIdx}" class="week-collapse-content ${progress.collapsed ? 'is-collapsed' : ''}">
+              <div class="week-collapse-inner border-t border-slate-200">
+                <!-- Filas de días -->
+                <div>${rowsHtml}</div>
+
+                <!-- Resumen del pie de Semana -->
+                <div class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-slate-600">Total Semana ${weekNum}:</span>
+                  <div class="flex items-center gap-3">
+                    <span id="weekHours-${wIdx}" class="font-extrabold text-indigo-700">0h 00m (0,00 h)</span>
+                    <span class="text-slate-300">|</span>
+                    <span id="weekAmount-${wIdx}" class="font-extrabold text-emerald-700">$0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+      recalculateMonthTotals();
+      renderSavedMonthsBar();
+    }
+
+    function ensureDayRecord(monthKey, dateKey) {
+      if (!appState.records[monthKey]) appState.records[monthKey] = {};
+      if (!appState.records[monthKey][dateKey]) {
+        appState.records[monthKey][dateKey] = {
+          start: '',
+          end: '',
+          lunch: appState.settings.defaultLunch || 0,
+          note: ''
+        };
+      }
+      return appState.records[monthKey][dateKey];
+    }
+
+    function refreshDayTotalUI(dateKey, rec) {
+      const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (appState.settings.defaultLunch || 0);
+      const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+      const dec = mins / 60;
+      const amt = dec * appState.settings.hourlyRate;
+
+      const mobEl = document.getElementById(`dayTotalMob-${dateKey}`);
+      const amtMobEl = document.getElementById(`dayAmtMob-${dateKey}`);
+      const deskEl = document.getElementById(`dayTotalDesk-${dateKey}`);
+      const decEl = document.getElementById(`dayDecDesk-${dateKey}`);
+
+      if (mobEl) {
+        mobEl.textContent = mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(dec)} h)` : '0h 00m';
+        mobEl.className = `block text-xs font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}`;
+      }
+      if (amtMobEl) {
+        amtMobEl.textContent = mins > 0 ? formatCLP(amt) : '$0';
+        amtMobEl.className = `block text-[11px] font-bold ${mins > 0 ? 'text-emerald-700' : 'text-slate-400'}`;
+      }
+      if (deskEl) {
+        deskEl.textContent = minutesToHM(mins);
+        deskEl.className = `block text-sm font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}`;
+      }
+      if (decEl) {
+        decEl.textContent = `${formatDecimalCL(dec)} h · ${formatCLP(amt)}`;
+        decEl.className = `block text-[11px] font-semibold ${mins > 0 ? 'text-emerald-700' : 'text-slate-400'}`;
+      }
+    }
+
+    function updateDayTime(dateKey, field, value) {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const rec = ensureDayRecord(mKey, dateKey);
+      rec[field] = value;
+      if (typeof rec.lunch !== 'number') {
+        rec.lunch = appState.settings.defaultLunch || 0;
+        const lunchInput = document.getElementById(`inLunch-${dateKey}`);
+        if (lunchInput) lunchInput.value = rec.lunch;
+      }
+
+      appState.lastModifiedAt = new Date().toISOString();
+      refreshDayTotalUI(dateKey, rec);
+      saveState();
+      recalculateMonthTotals();
+      renderSavedMonthsBar();
+      updateBackupReminderBanner();
+    }
+
+    function updateDayLunch(dateKey, value) {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const rec = ensureDayRecord(mKey, dateKey);
+      rec.lunch = Math.max(0, parseInt(value, 10) || 0);
+      appState.lastModifiedAt = new Date().toISOString();
+      refreshDayTotalUI(dateKey, rec);
+      saveState();
+      recalculateMonthTotals();
+      updateBackupReminderBanner();
+    }
+
+    function markNow(dateKey) {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const rec = ensureDayRecord(mKey, dateKey);
+
+      let msg = '';
+      if (!rec.start) {
+        rec.start = timeStr;
+        msg = `Ingreso marcado a las ${timeStr}`;
+      } else if (!rec.end) {
+        rec.end = timeStr;
+        if (typeof rec.lunch !== 'number') rec.lunch = appState.settings.defaultLunch || 0;
+        msg = `Salida marcada a las ${timeStr}`;
+      } else {
+        rec.end = timeStr;
+        msg = `Salida actualizada a las ${timeStr}`;
+      }
+
+      appState.lastModifiedAt = new Date().toISOString();
+      saveState();
+      renderCurrentMonth();
+      updateBackupReminderBanner();
+      showToast(msg, 'success');
+    }
+
+    function applyHabitual(dateKey) {
+      const { habitualStart, habitualEnd, defaultLunch } = appState.settings;
+      if (!habitualStart || !habitualEnd) {
+        showToast('Primero configura tu horario habitual en Perfil.', 'info');
+        openModal('profileModal');
+        setTimeout(() => document.getElementById('profileHabitualStart')?.focus(), 150);
+        return;
+      }
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const rec = ensureDayRecord(mKey, dateKey);
+      rec.start = habitualStart;
+      rec.end = habitualEnd;
+      rec.lunch = defaultLunch || 0;
+
+      appState.lastModifiedAt = new Date().toISOString();
+      saveState();
+      renderCurrentMonth();
+      updateBackupReminderBanner();
+      showToast(`Horario habitual aplicado (${habitualStart} - ${habitualEnd}).`, 'success');
+    }
+
+    function clearDayTime(dateKey) {
+      const mKey = getMonthKey(currentYear, currentMonth);
+      if (appState.records[mKey] && appState.records[mKey][dateKey]) {
+        appState.records[mKey][dateKey].start = '';
+        appState.records[mKey][dateKey].end = '';
+        appState.records[mKey][dateKey].lunch = 0;
+        appState.lastModifiedAt = new Date().toISOString();
+        saveState();
+        renderCurrentMonth();
+        updateBackupReminderBanner();
+      }
+    }
+
+    function markBackupCompleted() {
+      appState.lastBackupAt = new Date().toISOString();
+      appState.backupReminderDismissedUntil = null;
+      saveState();
+      updateBackupReminderBanner();
+    }
+
+    function dismissBackupReminder24h() {
+      const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      appState.backupReminderDismissedUntil = tomorrow.toISOString();
+      saveState();
+      updateBackupReminderBanner();
+    }
+
+    function updateBackupReminderBanner() {
+      const banner = document.getElementById('backupReminderBanner');
+      if (!banner) return;
+
+      const hasAnyRecords = getSavedMonthKeys().length > 0;
+      if (!hasAnyRecords) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      if (appState.backupReminderDismissedUntil && new Date() < new Date(appState.backupReminderDismissedUntil)) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const lastMod = appState.lastModifiedAt ? new Date(appState.lastModifiedAt) : null;
+      const lastBak = appState.lastBackupAt ? new Date(appState.lastBackupAt) : null;
+      const hasUnbackedChanges = !lastBak || (lastMod && lastMod > lastBak);
+
+      if (!hasUnbackedChanges) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const daysSinceBackup = lastBak ? Math.floor((Date.now() - lastBak.getTime()) / (1000 * 60 * 60 * 24)) : null;
+
+      // Verificar si hay al menos una semana completada en el mes actual
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const monthRecords = appState.records[mKey] || {};
+      const holidays = getChileHolidays(currentYear);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+      const hasCompletedWeek = weeks.some((wDays, idx) => getWeekProgressInfo(wDays, monthRecords, holidays, mKey, idx).isCompleted);
+
+      if (daysSinceBackup !== null && daysSinceBackup >= 7) {
+        document.getElementById('backupReminderTitle').textContent = `Llevas ${daysSinceBackup} días sin respaldar tus horas`;
+        document.getElementById('backupReminderSubtitle').textContent = 'Guarda una copia en tu Google Drive o correo personal para proteger tu historial.';
+        banner.classList.remove('hidden');
+      } else if (hasCompletedWeek) {
+        document.getElementById('backupReminderTitle').textContent = 'Tienes una semana completada sin respaldo';
+        document.getElementById('backupReminderSubtitle').textContent = 'Respalda tus horas en tu Drive o correo personal antes de borrar caché o cambiar de equipo.';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function calculateMonthStats(year, monthIndex) {
+      const mKey = getMonthKey(year, monthIndex);
+      const monthRecords = appState.records[mKey] || {};
+      const holidays = getChileHolidays(year);
+      const weeks = buildWeeksForMonth(year, monthIndex);
+      const rate = appState.settings.hourlyRate;
+
+      let totalMins = 0;
+      let weekdayMins = 0;
+      let saturdayMins = 0;
+      let sundayMins = 0;
+      let holidayMins = 0;
+      const weekTotals = [];
+
+      weeks.forEach(weekDays => {
+        let wMins = 0;
+        weekDays.forEach(dateObj => {
+          const dKey = toDateKey(dateObj);
+          const rec = monthRecords[dKey];
+          if (rec && rec.start && rec.end) {
+            const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (appState.settings.defaultLunch || 0);
+            const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+            wMins += mins;
+            totalMins += mins;
+            const dow = dateObj.getDay();
+            if (holidays[dKey]) holidayMins += mins;
+            else if (dow === 6) saturdayMins += mins;
+            else if (dow === 0) sundayMins += mins;
+            else weekdayMins += mins;
+          }
+        });
+        weekTotals.push({
+          minutes: wMins,
+          decimal: wMins / 60,
+          amount: (wMins / 60) * rate
+        });
+      });
+
+      const totalDecimal = totalMins / 60;
+      const totalAmount = totalDecimal * rate;
+
+      return {
+        totalMins,
+        totalDecimal,
+        totalAmount,
+        weekdayMins,
+        saturdayMins,
+        sundayMins,
+        holidayMins,
+        weekTotals
+      };
+    }
+
+    function recalculateMonthTotals() {
+      const stats = calculateMonthStats(currentYear, currentMonth);
+      const rate = appState.settings.hourlyRate;
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const monthRecords = appState.records[mKey] || {};
+      const holidays = getChileHolidays(currentYear);
+      const weeks = buildWeeksForMonth(currentYear, currentMonth);
+
+      let completedWeeksCount = 0;
+
+      // Actualizar totales semanales (cabecera y pie) + insignias de progreso
+      stats.weekTotals.forEach((wt, idx) => {
+        const hEl = document.getElementById(`weekHours-${idx}`);
+        const aEl = document.getElementById(`weekAmount-${idx}`);
+        const hhEl = document.getElementById(`weekHeaderHours-${idx}`);
+        const haEl = document.getElementById(`weekHeaderAmount-${idx}`);
+        const badgeEl = document.getElementById(`weekBadge-${idx}`);
+
+        if (hEl) hEl.textContent = `${minutesToHM(wt.minutes)} (${formatDecimalCL(wt.decimal)} h)`;
+        if (aEl) aEl.textContent = formatCLP(wt.amount);
+        if (hhEl) hhEl.textContent = `${formatDecimalCL(wt.decimal)} hrs`;
+        if (haEl) haEl.textContent = formatCLP(wt.amount);
+
+        const progress = getWeekProgressInfo(weeks[idx], monthRecords, holidays, mKey, idx);
+        if (progress.isCompleted) completedWeeksCount++;
+        if (badgeEl) badgeEl.innerHTML = buildWeekStatusBadgeHtml(progress);
+      });
+
+      // Actualizar indicador compacto de progreso del mes
+      const progressTextEl = document.getElementById('monthProgressText');
+      if (progressTextEl) {
+        progressTextEl.textContent = `${completedWeeksCount} de ${weeks.length} semanas completadas`;
+      }
+
+      // Actualizar barra superior fija
+      document.getElementById('stickyTotalHours').innerHTML =
+        `${minutesToHM(stats.totalMins)} <span class="text-slate-400 font-normal">(${formatDecimalCL(stats.totalDecimal)} h)</span>`;
+      document.getElementById('stickyTotalAmount').textContent = formatCLP(stats.totalAmount);
+
+      // Actualizar panel de resumen mensual
+      document.getElementById('summaryMonthTitle').textContent = `Resumen de ${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      document.getElementById('summaryRateUsed').textContent = `${formatRateCL(rate)} / hora`;
+      document.getElementById('breakdownWeekday').textContent = minutesToHM(stats.weekdayMins);
+      document.getElementById('breakdownSaturday').textContent = minutesToHM(stats.saturdayMins);
+      document.getElementById('breakdownSunday').textContent = minutesToHM(stats.sundayMins);
+      document.getElementById('breakdownHoliday').textContent = minutesToHM(stats.holidayMins);
+      document.getElementById('summaryTotalHours').textContent = minutesToHM(stats.totalMins);
+      document.getElementById('summaryTotalDecimal').textContent = `${formatDecimalCL(stats.totalDecimal)} h`;
+      document.getElementById('summaryTotalAmount').textContent = formatCLP(stats.totalAmount);
+    }
+
+    // =========================================================================
+    // 7. NOTAS / RECORDATORIOS POR DÍA (POPUP OCULTO AL GUARDAR)
+    // =========================================================================
+    function openNoteModal(dateKey, readableDate) {
+      activeNoteDateKey = dateKey;
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const existing = appState.records[mKey]?.[dateKey]?.note || '';
+
+      document.getElementById('noteModalDateLabel').textContent = readableDate;
+      document.getElementById('noteTextarea').value = existing;
+      document.getElementById('btnDeleteNote').style.visibility = existing ? 'visible' : 'hidden';
+
+      openModal('noteModal');
+      setTimeout(() => document.getElementById('noteTextarea').focus(), 100);
+    }
+
+    function saveCurrentNote() {
+      if (!activeNoteDateKey) return;
+      const text = document.getElementById('noteTextarea').value.trim();
+      const mKey = getMonthKey(currentYear, currentMonth);
+      const rec = ensureDayRecord(mKey, activeNoteDateKey);
+      rec.note = text;
+      saveState();
+      closeModal('noteModal');
+      renderCurrentMonth();
+      showToast(text ? 'Nota guardada (oculta en la vista principal).' : 'Nota vacía eliminada.', 'success');
+    }
+
+    function deleteCurrentNote() {
+      if (!activeNoteDateKey) return;
+      const mKey = getMonthKey(currentYear, currentMonth);
+      if (appState.records[mKey]?.[activeNoteDateKey]) {
+        appState.records[mKey][activeNoteDateKey].note = '';
+        saveState();
+      }
+      closeModal('noteModal');
+      renderCurrentMonth();
+      showToast('Nota eliminada.', 'info');
+    }
+
+    // =========================================================================
+    // 8. EXPORTACIÓN A PDF (1 O MÁS MESES) + WHATSAPP Y CORREO
+    // =========================================================================
+    function openPdfModal() {
+      pdfExtraMonths = [];
+      renderPdfChecklist();
+      openModal('pdfModal');
+    }
+
+    function renderPdfChecklist() {
+      const activeKey = getMonthKey(currentYear, currentMonth);
+      const savedKeys = getSavedMonthKeys();
+      const allKeys = Array.from(new Set([activeKey, ...savedKeys, ...pdfExtraMonths])).sort();
+
+      const container = document.getElementById('pdfMonthsChecklist');
+      container.innerHTML = allKeys.map(k => {
+        const [y, m] = k.split('-').map(Number);
+        const label = `${MONTH_NAMES[m - 1]} ${y}`;
+        const isChecked = (k === activeKey || pdfExtraMonths.includes(k));
+        const hasRecords = savedKeys.includes(k);
+        return `
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" value="${k}" ${isChecked ? 'checked' : ''}
+                class="pdf-month-cb w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="font-semibold text-slate-800">${label}</span>
+            </div>
+            ${hasRecords ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-semibold">Con datos</span>' : ''}
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleSelectAllPdfMonths() {
+      const cbs = document.querySelectorAll('.pdf-month-cb');
+      const allChecked = Array.from(cbs).every(cb => cb.checked);
+      cbs.forEach(cb => cb.checked = !allChecked);
+    }
+
+    function addExtraMonthToPdfList() {
+      const y = parseInt(document.getElementById('pdfExtraYear').value, 10);
+      const m = parseInt(document.getElementById('pdfExtraMonth').value, 10);
+      if (y === 2026 && m < 10) {
+        showToast('Solo se pueden agregar meses desde Noviembre 2026.', 'info');
+        return;
+      }
+      const key = getMonthKey(y, m);
+      if (!pdfExtraMonths.includes(key)) pdfExtraMonths.push(key);
+      renderPdfChecklist();
+    }
+
+    async function generatePdfAction(mode) {
+      const selectedKeys = Array.from(document.querySelectorAll('.pdf-month-cb:checked')).map(cb => cb.value).sort();
+      if (selectedKeys.length === 0) {
+        showToast('Selecciona al menos un mes para generar el PDF.', 'error');
+        return;
+      }
+
+      // Respaldo de impresión limpia si no hay conexión y jsPDF no cargó
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        closeModal('pdfModal');
+        showToast('Sin conexión para librería PDF. Abriendo impresión limpia del navegador.', 'info');
+        setTimeout(() => window.print(), 300);
+        return;
+      }
+
+      const includeNotes = document.getElementById('pdfIncludeNotes')?.checked ?? true;
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+        const rate = appState.settings.hourlyRate;
+        const minWage = appState.settings.minWage;
+        const userName = appState.profile.name || 'No especificado';
+        const userEmail = appState.profile.email || 'No especificado';
+        const emissionDate = new Date().toLocaleDateString('es-CL');
+
+        let grandTotalMins = 0;
+        let grandTotalAmount = 0;
+        let textSummaryLines = [
+          `Control de Horas Chile`,
+          `Trabajador: ${userName}`,
+          `Valor hora: ${formatRateCL(rate)}`
+        ];
+
+        selectedKeys.forEach((mKey, mIdx) => {
+          if (mIdx > 0) doc.addPage();
+          const [y, m] = mKey.split('-').map(Number);
+          const monthIndex = m - 1;
+          const monthTitle = `${MONTH_NAMES[monthIndex]} ${y}`;
+          const holidays = getChileHolidays(y);
+          const weeks = buildWeeksForMonth(y, monthIndex);
+          const monthRecords = appState.records[mKey] || {};
+          const stats = calculateMonthStats(y, monthIndex);
+
+          grandTotalMins += stats.totalMins;
+          grandTotalAmount += stats.totalAmount;
+          textSummaryLines.push(`- ${monthTitle}: ${minutesToHM(stats.totalMins)} (${formatDecimalCL(stats.totalDecimal)} h) = ${formatCLP(stats.totalAmount)}`);
+
+          // Encabezado del PDF
+          doc.setFillColor(30, 58, 138);
+          doc.rect(0, 0, 216, 26, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(14);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`Registro de Horas - ${monthTitle}`, 14, 12);
+          doc.setFontSize(9);
+          doc.setFont('helvetica', 'normal');
+          doc.text(`Nombre: ${userName}   |   Correo personal: ${userEmail}`, 14, 19);
+          doc.text(`Emitido: ${emissionDate}   |   Sueldo ref.: ${formatCLP(minWage)}   |   Valor hora: ${formatRateCL(rate)}`, 14, 23.5);
+
+          // Construir filas de la tabla por semanas
+          const bodyRows = [];
+          weeks.forEach((weekDays, wIdx) => {
+            bodyRows.push([{
+              content: `SEMANA ${wIdx + 1}`,
+              colSpan: 7,
+              styles: { fillColor: [226, 232, 240], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 8 }
+            }]);
+
+            let wMins = 0;
+            weekDays.forEach(dateObj => {
+              const dKey = toDateKey(dateObj);
+              const dow = dateObj.getDay();
+              const holiday = holidays[dKey];
+              const rec = monthRecords[dKey] || {};
+              const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (rec.start && rec.end ? (appState.settings.defaultLunch || 0) : 0);
+              const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+              wMins += mins;
+
+              let tipo = 'Hábil';
+              if (holiday) tipo = `Feriado: ${holiday.name}`;
+              else if (dow === 6) tipo = 'Sábado';
+              else if (dow === 0) tipo = 'Domingo';
+
+              bodyRows.push([
+                `${DAY_SHORT_NAMES[dow]} ${dateObj.getDate()}`,
+                tipo,
+                rec.start || '-',
+                rec.end || '-',
+                (rec.start && rec.end && lunchVal > 0) ? `${lunchVal}m` : '-',
+                mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(mins / 60)} h)` : '-',
+                includeNotes && rec.note ? rec.note.trim() : ''
+              ]);
+            });
+
+            bodyRows.push([{
+              content: `Subtotal Semana ${wIdx + 1}: ${minutesToHM(wMins)} (${formatDecimalCL(wMins / 60)} h)  —  ${formatCLP((wMins / 60) * rate)}`,
+              colSpan: 7,
+              styles: { fillColor: [248, 250, 252], textColor: [30, 64, 175], fontStyle: 'bold', halign: 'right', fontSize: 8 }
+            }]);
+          });
+
+          doc.autoTable({
+            startY: 30,
+            head: [['Fecha', 'Tipo / Feriado', 'Ingreso', 'Salida', 'Colac.', 'Horas Netas', 'Nota']],
+            body: bodyRows,
+            theme: 'grid',
+            styles: { fontSize: 7.5, cellPadding: 1.8, overflow: 'linebreak' },
+            headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+            columnStyles: {
+              0: { cellWidth: 19 },
+              1: { cellWidth: 42 },
+              2: { cellWidth: 15, halign: 'center' },
+              3: { cellWidth: 15, halign: 'center' },
+              4: { cellWidth: 13, halign: 'center' },
+              5: { cellWidth: 28, halign: 'right' },
+              6: { cellWidth: 'auto' }
+            }
+          });
+
+          // Resumen final del mes
+          const finalY = doc.lastAutoTable.finalY + 6;
+          doc.setFillColor(236, 253, 245);
+          doc.setDrawColor(16, 185, 129);
+          doc.roundedRect(14, finalY, 188, 16, 2, 2, 'FD');
+          doc.setTextColor(6, 78, 59);
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`TOTAL ${monthTitle.toUpperCase()}:  ${minutesToHM(stats.totalMins)} (${formatDecimalCL(stats.totalDecimal)} horas)`, 18, finalY + 6.5);
+          doc.text(`MONTO TOTAL DEL MES:  ${formatCLP(stats.totalAmount)}`, 18, finalY + 12.5);
+        });
+
+        // Si hay más de 1 mes, agregar resumen consolidado
+        if (selectedKeys.length > 1) {
+          doc.addPage();
+          doc.setFillColor(15, 23, 42);
+          doc.rect(0, 0, 216, 22, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(13);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Resumen Consolidado de Períodos Seleccionados', 14, 14);
+
+          const summaryRows = selectedKeys.map(k => {
+            const [y, m] = k.split('-').map(Number);
+            const st = calculateMonthStats(y, m - 1);
+            return [
+              `${MONTH_NAMES[m - 1]} ${y}`,
+              minutesToHM(st.totalMins),
+              `${formatDecimalCL(st.totalDecimal)} h`,
+              formatCLP(st.totalAmount)
+            ];
+          });
+
+          doc.autoTable({
+            startY: 30,
+            head: [['Mes / Año', 'Horas (h m)', 'Horas Decimales', 'Monto Total (CLP)']],
+            body: summaryRows,
+            foot: [['TOTAL CONSOLIDADO', minutesToHM(grandTotalMins), `${formatDecimalCL(grandTotalMins / 60)} h`, formatCLP(grandTotalAmount)]],
+            theme: 'striped',
+            headStyles: { fillColor: [30, 58, 138] },
+            footStyles: { fillColor: [6, 95, 70], textColor: [255, 255, 255], fontStyle: 'bold' }
+          });
+        }
+
+        const fileName = `Control_Horas_${selectedKeys.join('_')}.pdf`;
+        const summaryText = textSummaryLines.join('\n');
+
+        if (mode === 'download') {
+          doc.save(fileName);
+          showToast('PDF descargado correctamente.', 'success');
+        } else if (mode === 'whatsapp') {
+          const pdfBlob = doc.output('blob');
+          const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Control de Horas Chile',
+              text: summaryText,
+              files: [file]
+            });
+          } else {
+            doc.save(fileName);
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(summaryText + '\n\n(Adjunto archivo PDF descargado)')}`;
+            window.open(waUrl, '_blank');
+            showToast('PDF descargado. Se abrió WhatsApp para que adjuntes el archivo.', 'info');
+          }
+        } else if (mode === 'email') {
+          doc.save(fileName);
+          const toEmail = appState.profile.email || '';
+          const subject = encodeURIComponent(`Respaldo Control de Horas (${selectedKeys.join(', ')})`);
+          const body = encodeURIComponent(summaryText + '\n\n(Recuerda adjuntar el archivo PDF descargado: ' + fileName + ')');
+          window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+          showToast('PDF descargado. Se abrió tu correo para adjuntarlo.', 'info');
+        }
+
+        markBackupCompleted();
+        closeModal('pdfModal');
+      } catch (err) {
+        console.error('Error generando PDF:', err);
+        showToast('Ocurrió un error al generar el PDF.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 9. RESPALDO JSON, GOOGLE DRIVE PERSONAL Y COMPARTIR APP
+    // =========================================================================
+    async function shareOrDownloadJsonBackup(preferShare) {
+      const payload = {
+        app: 'Control de Horas y Remuneración Chile',
+        exportedAt: new Date().toISOString(),
+        ownerEmail: appState.profile.email || 'no-configurado',
+        data: appState
+      };
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const fileName = `Respaldo_Horas_${dateStamp}.json`;
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+
+      if (preferShare && navigator.canShare) {
+        const file = new File([blob], fileName, { type: 'application/json' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: 'Respaldo Control de Horas',
+              text: `Copia de seguridad personal (${appState.profile.email || 'usuario'})`,
+              files: [file]
+            });
+            markBackupCompleted();
+            showToast('Respaldo compartido correctamente.', 'success');
+            return;
+          } catch (e) {
+            // Si el usuario cancela, no hacer nada
+            if (e.name === 'AbortError') return;
+          }
+        }
+      }
+
+      // Descarga directa
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      markBackupCompleted();
+      showToast('Archivo de respaldo .json descargado. Puedes subirlo a tu Google Drive personal.', 'success');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedData = parsed.data || parsed;
+          if (!importedData.records || !importedData.settings) {
+            throw new Error('Formato inválido');
+          }
+          appState = importedData;
+          saveState();
+          syncProfileUI();
+          syncSettingsUI();
+          renderCurrentMonth();
+          closeModal('backupModal');
+          showToast('Respaldo restaurado correctamente.', 'success');
+        } catch (err) {
+          showToast('El archivo seleccionado no es un respaldo válido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function sendTextBackupToPersonalEmail() {
+      const toEmail = appState.profile.email || '';
+      if (!toEmail) {
+        showToast('Primero configura tu correo personal en Perfil.', 'info');
+        openModal('profileModal');
+        return;
+      }
+      const stats = calculateMonthStats(currentYear, currentMonth);
+      const monthTitle = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const subject = encodeURIComponent(`Respaldo Horas - ${monthTitle}`);
+      const body = encodeURIComponent(
+        `Respaldo personal de Control de Horas Chile\n` +
+        `Nombre: ${appState.profile.name || 'No especificado'}\n` +
+        `Período: ${monthTitle}\n` +
+        `Total horas: ${minutesToHM(stats.totalMins)} (${formatDecimalCL(stats.totalDecimal)} h)\n` +
+        `Valor hora: ${formatRateCL(appState.settings.hourlyRate)}\n` +
+        `Monto total estimado: ${formatCLP(stats.totalAmount)}\n`
+      );
+      window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+    }
+
+    function shareAppVia(channel) {
+      const appUrl = window.location.href.split('#')[0];
+      const msg = `Te comparto la app "Control de Horas y Remuneración Chile". Cada persona guarda sus propios registros de forma privada en su dispositivo y correo personal:\n${appUrl}`;
+
+      if (channel === 'whatsapp') {
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      } else if (channel === 'email') {
+        window.location.href = `mailto:?subject=${encodeURIComponent('App Control de Horas Chile')}&body=${encodeURIComponent(msg)}`;
+      } else if (channel === 'copy') {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = appUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('Enlace de la app copiado al portapapeles.', 'success');
+      }
+      closeModal('shareAppModal');
+    }
+
+    // =========================================================================
+    // 10. PWA: MANIFEST DINÁMICO E INSTALACIÓN EN CELULAR
+    // =========================================================================
+    function setupDynamicPWA() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1e3a8a"/><circle cx="96" cy="96" r="56" fill="none" stroke="#ffffff" stroke-width="14"/><path d="M96 58v40l26 16" fill="none" stroke="#34d399" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconDataUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'Control de Horas y Remuneración Chile',
+          short_name: 'Control Horas CL',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#1e3a8a',
+          icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('No se pudo inyectar el manifest PWA:', e);
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+    }
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('¡Acceso directo instalado!', 'success');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        openModal('installModal');
+      }
+    }
+
+    // =========================================================================
+    // 11. UTILIDADES DE MODALES Y NOTIFICACIONES TOAST
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        lucide.createIcons();
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    // Cerrar modales al hacer clic fuera del cuadro
+    window.addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal-backdrop')) {
+        e.target.classList.add('hidden');
+        e.target.classList.remove('flex');
+      }
+    });
+
+    // =========================================================================
+    // 12. INICIALIZACIÓN DE LA APLICACIÓN
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      setupDynamicPWA();
+      initPeriodSelectors();
+      syncProfileUI();
+      syncSettingsUI();
+      goToToday(true);
+      updateBackupReminderBanner();
+      if (appState.lastSaved) {
+        updateAutosaveUI(new Date(appState.lastSaved));
+      }
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
