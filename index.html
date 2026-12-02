@@ -413,12 +413,19 @@
 
     <!-- SECCIÓN DE RESPALDO Y ACCESO DIRECTO -->
     <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <i data-lucide="cloud-upload" class="w-5 h-5 text-indigo-600"></i>
           <h2 class="font-bold text-slate-800 text-sm sm:text-base">Respaldo Personal y Acceso Directo</h2>
         </div>
-        <span id="lastSavedLabel" class="text-[11px] text-slate-500">Autoguardado local activo</span>
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('backupHelpModal')"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-lg transition active:scale-95">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+            <span>¿Para qué sirve respaldar?</span>
+          </button>
+          <span id="lastSavedLabel" class="text-[11px] text-slate-500 hidden sm:inline">Autoguardado local activo</span>
+        </div>
       </div>
       <p class="text-xs sm:text-sm text-slate-600">
         Guarda una copia de seguridad en tu <strong>Google Drive personal</strong> o envíala a tu <strong>correo personal</strong>. También puedes instalar esta aplicación en la pantalla de inicio de tu celular.
@@ -521,38 +528,42 @@
             class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
-        <!-- Descuento de Colación Predeterminado -->
-        <div class="pt-3 border-t border-slate-100 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="profileDefaultLunch" class="text-xs font-bold text-slate-700">Colación predeterminada (min)</label>
-            <span class="text-[11px] text-slate-400">Se resta al total diario</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="setQuickLunch(0)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">0 min</button>
-            <button type="button" onclick="setQuickLunch(30)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">30 min</button>
-            <button type="button" onclick="setQuickLunch(45)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">45 min</button>
-            <button type="button" onclick="setQuickLunch(60)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 transition">60 min</button>
-          </div>
-          <input id="profileDefaultLunch" type="number" min="0" max="240" step="5" value="0"
-            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <!-- Horario Habitual (Carga rápida con un toque) -->
-        <div class="pt-3 border-t border-slate-100 space-y-2">
+        <!-- Horario Habitual AM y PM (Carga rápida con un toque) -->
+        <div class="pt-3 border-t border-slate-100 space-y-3">
           <div>
-            <span class="text-xs font-bold text-slate-700 block">Horario habitual (botón ⚡ Habitual)</span>
-            <span class="text-[11px] text-slate-500">Guarda tu turno típico para rellenar cualquier día con un toque.</span>
+            <span class="text-xs font-bold text-slate-700 block">Horario habitual AM / PM (botón ⚡ Habitual)</span>
+            <span class="text-[11px] text-slate-500">Guarda tu jornada de mañana y tarde para rellenar cualquier día con un toque.</span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="profileHabitualStart" class="block text-[11px] font-semibold text-slate-500 mb-1">Ingreso habitual</label>
-              <input id="profileHabitualStart" type="time"
-                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-sky-800">Jornada Mañana (AM)</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="profileHabitualAmStart" class="block text-[11px] font-semibold text-slate-500 mb-1">Ingreso AM</label>
+                <input id="profileHabitualAmStart" type="time"
+                  class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+              <div>
+                <label for="profileHabitualAmEnd" class="block text-[11px] font-semibold text-slate-500 mb-1">Salida AM</label>
+                <input id="profileHabitualAmEnd" type="time"
+                  class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
             </div>
-            <div>
-              <label for="profileHabitualEnd" class="block text-[11px] font-semibold text-slate-500 mb-1">Salida habitual</label>
-              <input id="profileHabitualEnd" type="time"
-                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-indigo-800">Jornada Tarde (PM)</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="profileHabitualPmStart" class="block text-[11px] font-semibold text-slate-500 mb-1">Ingreso PM</label>
+                <input id="profileHabitualPmStart" type="time"
+                  class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="profileHabitualPmEnd" class="block text-[11px] font-semibold text-slate-500 mb-1">Salida PM</label>
+                <input id="profileHabitualPmEnd" type="time"
+                  class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
             </div>
           </div>
         </div>
@@ -650,9 +661,16 @@
           <i data-lucide="hard-drive" class="w-5 h-5 text-indigo-600"></i>
           <h3 class="font-bold text-slate-800 text-sm">Respaldo y Google Drive Personal</h3>
         </div>
-        <button onclick="closeModal('backupModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openModal('backupHelpModal')"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1.5 rounded-lg transition">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+            <span>¿Qué es cada opción?</span>
+          </button>
+          <button onclick="closeModal('backupModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-600">
@@ -683,7 +701,7 @@
         </div>
 
         <div class="border-t border-slate-100 pt-3 space-y-2.5">
-          <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Exportar o Restaurar Copia (.json)</h4>
+          <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Exportar o Restaurar Copia (.json) y PDF</h4>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="shareOrDownloadJsonBackup(false)"
               class="flex items-center justify-center gap-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl transition">
@@ -696,25 +714,101 @@
               <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
             </label>
           </div>
+          <button onclick="closeModal('backupModal'); openPdfModal();"
+            class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Ir a Descargar / Enviar PDF</span>
+          </button>
         </div>
 
-        <!-- Opción avanzada colapsable para Google Drive API -->
-        <details class="border border-slate-200 rounded-xl p-3 bg-slate-50">
-          <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">
-            Configuración avanzada opcional (Google Drive API)
-          </summary>
-          <div class="mt-2.5 space-y-2 text-[11px] text-slate-600">
-            <p>
-              Por seguridad y privacidad, esta app funciona 100% sin servidor intermedio. Si cuentas con tu propio <strong>Google OAuth Client ID</strong> (Google Cloud Console) para sincronización directa vía API, puedes guardarlo aquí como referencia personal:
-            </p>
-            <input id="gdriveClientIdInput" type="text" placeholder="Opcional: Tu Google OAuth Client ID"
-              onchange="saveGdriveClientId(this.value)"
-              class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs" />
-            <p class="text-slate-500">
-              Para la mayoría de las personas, usar el botón <strong>"Respaldar en Drive / Compartir"</strong> o descargar el PDF es la forma más rápida y segura de respaldar en su Google Drive personal.
-            </p>
-          </div>
-        </details>
+        <button onclick="openModal('backupHelpModal')"
+          class="w-full flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold text-xs py-2.5 px-3 rounded-xl transition">
+          <i data-lucide="info" class="w-4 h-4"></i>
+          <span>Ver explicación sencilla de por qué y cómo respaldar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4B. MODAL EXPLICATIVO DE RESPALDOS Y PDF (GUÍA SENCILLA) -->
+  <div id="backupHelpModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-950 text-white shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-emerald-300"></i>
+          <h3 class="font-bold text-sm">Guía rápida: ¿Para qué sirve cada respaldo?</h3>
+        </div>
+        <button onclick="closeModal('backupHelpModal')" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 overflow-y-auto text-xs text-slate-600 leading-relaxed">
+        <!-- Importancia general -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-950 space-y-1">
+          <p class="font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            ¿Por qué es tan importante hacer respaldo?
+          </p>
+          <p>
+            Para cuidar tu privacidad, esta app guarda tus horas <strong>solo dentro del navegador de tu celular o computador</strong> (nadie más tiene acceso). Si algún día cambias de teléfono, se te pierde o borras los datos de Chrome/Safari, <strong>tu respaldo personal es la única forma de recuperar todo tu historial</strong>.
+          </p>
+        </div>
+
+        <!-- 1. Respaldar en Drive / Compartir (.json) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center shrink-0">1</span>
+            Respaldar en Drive / Compartir (.json)
+          </p>
+          <p>
+            Crea una copia exacta de todos tus meses, horarios y notas en un archivo liviano (<code class="bg-white border px-1 rounded">.json</code>). Desde el celular te abre el menú para enviarlo directo a tu <strong>Google Drive personal</strong> o a tu correo con un toque.
+          </p>
+        </div>
+
+        <!-- 2. Abrir mi Google Drive -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-white text-[11px] flex items-center justify-center shrink-0">2</span>
+            Abrir mi Google Drive
+          </p>
+          <p>
+            Es un acceso directo a tu nube personal de Google para que puedas subir tu archivo <code class="bg-white border px-1 rounded">.json</code> o revisar los respaldos que ya guardaste (muy útil cuando usas computador).
+          </p>
+        </div>
+
+        <!-- 3. Descargar y Restaurar JSON -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] flex items-center justify-center shrink-0">3</span>
+            Descargar JSON y Restaurar JSON
+          </p>
+          <p>
+            El archivo <strong>JSON</strong> es la "memoria editable" de la app. <strong>Descargar JSON</strong> guarda esa copia en tu equipo; si luego cambias de celular o abres la app en otro computador, presionas <strong>Restaurar JSON</strong>, eliges ese archivo y <strong>vuelven todos tus meses al instante</strong> para seguir editando.
+          </p>
+        </div>
+
+        <!-- 4. PDF -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-1">
+          <p class="font-bold text-emerald-950 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] flex items-center justify-center shrink-0">4</span>
+            Descargar / Enviar PDF
+          </p>
+          <p class="text-emerald-900">
+            Genera un <strong>documento ordenado y listo para leer o imprimir</strong> (de 1 o varios meses) con tus turnos AM/PM, feriados, notas y monto total a pagar. Es ideal para enviarlo por <strong>WhatsApp</strong>, respaldarlo en tu <strong>correo personal</strong> o presentarlo como comprobante de horas.
+          </p>
+        </div>
+
+        <p class="text-[11px] text-slate-500 text-center pt-1">
+          💡 <strong>Recomendación práctica:</strong> Al terminar cada semana o fin de mes, guarda tu <strong>JSON en Drive</strong> (para no perder datos) y descarga tu <strong>PDF</strong> (como comprobante de pago).
+        </p>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0">
+        <button onclick="closeModal('backupHelpModal')"
+          class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl transition">
+          ¡Entendido!
+        </button>
       </div>
     </div>
   </div>
@@ -823,17 +917,17 @@
     let appState = {
       profile: {
         name: '',
-        email: '',
-        gdriveClientId: ''
+        email: ''
       },
       settings: {
         minWage: DEFAULT_MIN_WAGE,
         hourlyRate: DEFAULT_HOURLY_RATE,
-        defaultLunch: 0,
-        habitualStart: '',
-        habitualEnd: ''
+        habitualAmStart: '',
+        habitualAmEnd: '',
+        habitualPmStart: '',
+        habitualPmEnd: ''
       },
-      // Estructura: records["2026-12"]["2026-12-01"] = { start: "08:30", end: "17:30", lunch: 0, note: "" }
+      // Estructura: records["2026-12"]["2026-12-01"] = { amStart: "", amEnd: "", pmStart: "", pmEnd: "", note: "" }
       records: {},
       // Estructura: weekStates["2026-12"][weekIndex] = { collapsed: false, manualCompleted: false }
       weekStates: {},
@@ -843,20 +937,25 @@
       backupReminderDismissedUntil: null
     };
 
-    // Vista inicial por defecto: Diciembre 2026
+    // Variables de estado de navegación, modales e instalación PWA
     let currentYear = 2026;
-    let currentMonth = 11; // 0-indexed (11 = Diciembre)
-
-    // Variables auxiliares para modales
+    let currentMonth = 11; // 0-indexed: 10 = Noviembre, 11 = Diciembre
     let activeNoteDateKey = null;
     let pdfExtraMonths = [];
     let deferredInstallPrompt = null;
 
     // =========================================================================
-    // 2. MOTOR DE FERIADOS LEGALES DE CHILE (2026 EN ADELANTE)
+    // 2. CALENDARIO Y FERIADOS OFICIALES DE CHILE (2026 EN ADELANTE)
     // =========================================================================
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     /**
-     * Calcula la fecha de Domingo de Pascua (algoritmo de Meeus/Jones/Butcher)
+     * Algoritmo gregoriano anónimo para calcular Domingo de Pascua de Resurrección
      */
     function getEasterSunday(year) {
       const a = year % 19;
@@ -871,58 +970,49 @@
       const k = c % 4;
       const l = (32 + 2 * e + 2 * i - h - k) % 7;
       const m = Math.floor((a + 11 * h + 22 * l) / 451);
-      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1; // 0-indexed
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
       const day = ((h + l - 7 * m + 114) % 31) + 1;
       return new Date(year, month, day);
     }
 
     /**
-     * Aplica traslado de Ley 19.668 (San Pedro y San Pablo / Encuentro de Dos Mundos):
-     * Si cae martes (2), miércoles (3) o jueves (4) -> lunes anterior.
-     * Si cae viernes (5) -> lunes siguiente.
+     * Ley 19.668: traslada al lunes anterior si cae mar-jue, o al lunes siguiente si cae viernes
      */
-    function applyLaw19668(year, monthIndex, day) {
-      const date = new Date(year, monthIndex, day);
-      const dow = date.getDay();
-      if (dow === 2) date.setDate(date.getDate() - 1);
-      else if (dow === 3) date.setDate(date.getDate() - 2);
-      else if (dow === 4) date.setDate(date.getDate() - 3);
-      else if (dow === 5) date.setDate(date.getDate() + 3);
-      return date;
+    function applyMondayLaw(year, monthIndex, day) {
+      const dt = new Date(year, monthIndex, day);
+      const dow = dt.getDay();
+      if (dow === 2) dt.setDate(dt.getDate() - 1);
+      else if (dow === 3) dt.setDate(dt.getDate() - 2);
+      else if (dow === 4) dt.setDate(dt.getDate() - 3);
+      else if (dow === 5) dt.setDate(dt.getDate() + 3);
+      return dt;
     }
 
     /**
-     * Formatea una fecha a clave YYYY-MM-DD
-     */
-    function toDateKey(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    /**
-     * Retorna un mapa { "YYYY-MM-DD": { name: string, irrenunciable: boolean } }
-     * con todos los feriados legales oficiales de Chile para el año indicado.
+     * Calcula el mapa de feriados legales vigentes en Chile para el año indicado
      */
     function getChileHolidays(year) {
-      const holidays = {};
-      const add = (m, d, name, irrenunciable = false) => {
-        const key = `${year}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        holidays[key] = { name, irrenunciable };
+      const map = {};
+      const addHoliday = (dateObj, name) => {
+        map[toDateKey(dateObj)] = { name };
       };
 
-      // Feriados Fijos
-      add(0, 1, 'Año Nuevo', true);
-      add(4, 1, 'Día Nacional del Trabajo', true);
-      add(4, 21, 'Día de las Glorias Navales');
-      add(6, 16, 'Día de la Virgen del Carmen');
-      add(7, 15, 'Asunción de la Virgen');
-      add(8, 18, 'Independencia Nacional', true);
-      add(8, 19, 'Día de las Glorias del Ejército', true);
-      add(10, 1, 'Día de Todos los Santos');
-      add(11, 8, 'Inmaculada Concepción');
-      add(11, 25, 'Navidad', true);
+      // Feriados fijos nacionales
+      addHoliday(new Date(year, 0, 1), 'Año Nuevo');
+      addHoliday(new Date(year, 4, 1), 'Día Nacional del Trabajo');
+      addHoliday(new Date(year, 4, 21), 'Día de las Glorias Navales');
+      addHoliday(new Date(year, 6, 16), 'Virgen del Carmen');
+      addHoliday(new Date(year, 7, 15), 'Asunción de la Virgen');
+      addHoliday(new Date(year, 8, 18), 'Independencia Nacional');
+      addHoliday(new Date(year, 8, 19), 'Glorias del Ejército');
+      addHoliday(new Date(year, 10, 1), 'Todos los Santos');
+      addHoliday(new Date(year, 11, 8), 'Inmaculada Concepción');
+      addHoliday(new Date(year, 11, 25), 'Navidad');
+
+      // Ley 20.983: 2 de enero feriado si 1 de enero cae domingo
+      if (new Date(year, 0, 1).getDay() === 0) {
+        addHoliday(new Date(year, 0, 2), 'Feriado Año Nuevo');
+      }
 
       // Semana Santa (Viernes Santo y Sábado Santo)
       const easter = getEasterSunday(year);
@@ -930,70 +1020,90 @@
       goodFriday.setDate(easter.getDate() - 2);
       const holySaturday = new Date(easter);
       holySaturday.setDate(easter.getDate() - 1);
-      holidays[toDateKey(goodFriday)] = { name: 'Viernes Santo', irrenunciable: false };
-      holidays[toDateKey(holySaturday)] = { name: 'Sábado Santo', irrenunciable: false };
+      addHoliday(goodFriday, 'Viernes Santo');
+      addHoliday(holySaturday, 'Sábado Santo');
 
       // Día Nacional de los Pueblos Indígenas (Solsticio de invierno austral)
-      // En Chile: 20 de junio en años bisiestos (ej. 2028, 2032), 21 de junio en los demás (2026, 2027, 2029, 2030)
-      const solsticeDay = (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) ? 20 : 21;
-      add(5, solsticeDay, 'Día Nacional de los Pueblos Indígenas');
+      const solsticeJune20Years = new Set([2028, 2029, 2032, 2033, 2036, 2037]);
+      const indigenousDay = solsticeJune20Years.has(year) ? 20 : 21;
+      addHoliday(new Date(year, 5, indigenousDay), 'Pueblos Indígenas');
 
-      // San Pedro y San Pablo (29 jun - Ley 19.668)
-      const sanPedro = applyLaw19668(year, 5, 29);
-      holidays[toDateKey(sanPedro)] = { name: 'San Pedro y San Pablo', irrenunciable: false };
+      // Feriados móviles según Ley 19.668
+      addHoliday(applyMondayLaw(year, 5, 29), 'San Pedro y San Pablo');
+      addHoliday(applyMondayLaw(year, 9, 12), 'Encuentro de Dos Mundos');
 
-      // Encuentro de Dos Mundos (12 oct - Ley 19.668)
-      const encuentro = applyLaw19668(year, 9, 12);
-      holidays[toDateKey(encuentro)] = { name: 'Encuentro de Dos Mundos', irrenunciable: false };
-
-      // Feriado adicional de Fiestas Patrias (Leyes 20.215 y 20.983)
-      const sep18Dow = new Date(year, 8, 18).getDay();
-      if (sep18Dow === 2) { // 18 sep martes -> 17 sep lunes
-        add(8, 17, 'Feriado Adicional Fiestas Patrias');
-      } else if (sep18Dow === 3) { // 18 sep miércoles, 19 jueves -> 20 sep viernes
-        add(8, 20, 'Feriado Adicional Fiestas Patrias');
-      } else if (sep18Dow === 6) { // 18 sep sábado -> 17 sep viernes
-        add(8, 17, 'Feriado Adicional Fiestas Patrias');
+      // Fiestas Patrias adicionales (Leyes 20.215 y 20.983)
+      const sept18Dow = new Date(year, 8, 18).getDay();
+      if (sept18Dow === 2 || sept18Dow === 6) {
+        addHoliday(new Date(year, 8, 17), 'Fiestas Patrias');
+      } else if (sept18Dow === 3) {
+        addHoliday(new Date(year, 8, 20), 'Fiestas Patrias');
       }
 
-      // Día de las Iglesias Evangélicas y Protestantes (31 oct - Ley 20.299)
+      // Día de las Iglesias Evangélicas y Protestantes (Ley 20.299)
       const oct31 = new Date(year, 9, 31);
       const oct31Dow = oct31.getDay();
-      if (oct31Dow === 2) { // Martes -> viernes anterior (27 oct)
-        add(9, 27, 'Día de las Iglesias Evangélicas y Protestantes');
-      } else if (oct31Dow === 3) { // Miércoles -> viernes siguiente (2 nov)
-        add(10, 2, 'Día de las Iglesias Evangélicas y Protestantes');
+      if (oct31Dow === 2) {
+        addHoliday(new Date(year, 9, 27), 'Iglesias Evangélicas');
+      } else if (oct31Dow === 3) {
+        addHoliday(new Date(year, 10, 2), 'Iglesias Evangélicas');
       } else {
-        add(9, 31, 'Día de las Iglesias Evangélicas y Protestantes');
+        addHoliday(oct31, 'Iglesias Evangélicas');
       }
 
-      return holidays;
+      return map;
     }
 
     // =========================================================================
     // 3. PERSISTENCIA LOCAL (AUTOGUARDADO) Y FORMATEO CHILENO
     // =========================================================================
+    function normalizeAppState(parsed) {
+      // Migrar registros antiguos (start/end) hacia bloque AM para no perder historial previo
+      const normalizedRecords = {};
+      if (parsed?.records && typeof parsed.records === 'object') {
+        for (const [mKey, daysObj] of Object.entries(parsed.records)) {
+          if (!daysObj || typeof daysObj !== 'object') continue;
+          normalizedRecords[mKey] = {};
+          for (const [dKey, rec] of Object.entries(daysObj)) {
+            if (!rec || typeof rec !== 'object') continue;
+            normalizedRecords[mKey][dKey] = {
+              amStart: rec.amStart ?? rec.start ?? '',
+              amEnd: rec.amEnd ?? rec.end ?? '',
+              pmStart: rec.pmStart ?? '',
+              pmEnd: rec.pmEnd ?? '',
+              note: rec.note || ''
+            };
+          }
+        }
+      }
+
+      return {
+        profile: {
+          name: parsed?.profile?.name || '',
+          email: parsed?.profile?.email || ''
+        },
+        settings: {
+          minWage: typeof parsed?.settings?.minWage === 'number' ? parsed.settings.minWage : DEFAULT_MIN_WAGE,
+          hourlyRate: typeof parsed?.settings?.hourlyRate === 'number' ? parsed.settings.hourlyRate : DEFAULT_HOURLY_RATE,
+          habitualAmStart: parsed?.settings?.habitualAmStart ?? parsed?.settings?.habitualStart ?? '',
+          habitualAmEnd: parsed?.settings?.habitualAmEnd ?? parsed?.settings?.habitualEnd ?? '',
+          habitualPmStart: parsed?.settings?.habitualPmStart ?? '',
+          habitualPmEnd: parsed?.settings?.habitualPmEnd ?? ''
+        },
+        records: normalizedRecords,
+        weekStates: parsed?.weekStates && typeof parsed.weekStates === 'object' ? parsed.weekStates : {},
+        lastSaved: parsed?.lastSaved || null,
+        lastModifiedAt: parsed?.lastModifiedAt || null,
+        lastBackupAt: parsed?.lastBackupAt || null,
+        backupReminderDismissedUntil: parsed?.backupReminderDismissedUntil || null
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          appState = {
-            profile: { name: '', email: '', gdriveClientId: '', ...(parsed.profile || {}) },
-            settings: {
-              minWage: typeof parsed.settings?.minWage === 'number' ? parsed.settings.minWage : DEFAULT_MIN_WAGE,
-              hourlyRate: typeof parsed.settings?.hourlyRate === 'number' ? parsed.settings.hourlyRate : DEFAULT_HOURLY_RATE,
-              defaultLunch: typeof parsed.settings?.defaultLunch === 'number' ? parsed.settings.defaultLunch : 0,
-              habitualStart: parsed.settings?.habitualStart || '',
-              habitualEnd: parsed.settings?.habitualEnd || ''
-            },
-            records: parsed.records || {},
-            weekStates: parsed.weekStates || {},
-            lastSaved: parsed.lastSaved || null,
-            lastModifiedAt: parsed.lastModifiedAt || null,
-            lastBackupAt: parsed.lastBackupAt || null,
-            backupReminderDismissedUntil: parsed.backupReminderDismissedUntil || null
-          };
+          appState = normalizeAppState(JSON.parse(raw));
         }
       } catch (err) {
         console.error('Error al cargar datos locales:', err);
@@ -1047,9 +1157,9 @@
     }
 
     /**
-     * Calcula minutos netos trabajados entre ingreso y salida (soporta cruce de medianoche y descuento de colación)
+     * Calcula minutos trabajados en un bloque (soporta cruce de medianoche)
      */
-    function calcWorkedMinutes(start, end, lunchMinutes = 0) {
+    function calcBlockMinutes(start, end) {
       if (!start || !end) return 0;
       const [sh, sm] = start.split(':').map(Number);
       const [eh, em] = end.split(':').map(Number);
@@ -1059,8 +1169,23 @@
       if (endMin <= startMin) {
         endMin += 24 * 60; // Turno nocturno que cruza medianoche
       }
-      const lunch = Math.max(0, parseInt(lunchMinutes, 10) || 0);
-      return Math.max(0, (endMin - startMin) - lunch);
+      return Math.max(0, endMin - startMin);
+    }
+
+    /**
+     * Suma los minutos trabajados del día (Jornada AM + Jornada PM)
+     */
+    function calcDayMinutes(rec) {
+      if (!rec) return 0;
+      return calcBlockMinutes(rec.amStart, rec.amEnd) + calcBlockMinutes(rec.pmStart, rec.pmEnd);
+    }
+
+    function hasDayCompleteHours(rec) {
+      return Boolean(rec && ((rec.amStart && rec.amEnd) || (rec.pmStart && rec.pmEnd)));
+    }
+
+    function hasDayAnyTime(rec) {
+      return Boolean(rec && (rec.amStart || rec.amEnd || rec.pmStart || rec.pmEnd));
     }
 
     function getTodayDateKey() {
@@ -1110,7 +1235,7 @@
     // 4. PERFIL PERSONAL Y CONFIGURACIÓN DE SUELDO / VALOR HORA
     // =========================================================================
     function syncProfileUI() {
-      const { name, email, gdriveClientId } = appState.profile;
+      const { name, email } = appState.profile;
       const subtitle = document.getElementById('headerUserSubtitle');
       const banner = document.getElementById('privacyBanner');
 
@@ -1126,41 +1251,32 @@
 
       document.getElementById('profileName').value = name || '';
       document.getElementById('profileEmail').value = email || '';
-      document.getElementById('profileDefaultLunch').value = appState.settings.defaultLunch || 0;
-      document.getElementById('profileHabitualStart').value = appState.settings.habitualStart || '';
-      document.getElementById('profileHabitualEnd').value = appState.settings.habitualEnd || '';
-      const gInput = document.getElementById('gdriveClientIdInput');
-      if (gInput) gInput.value = gdriveClientId || '';
-    }
-
-    function setQuickLunch(mins) {
-      document.getElementById('profileDefaultLunch').value = mins;
+      document.getElementById('profileHabitualAmStart').value = appState.settings.habitualAmStart || '';
+      document.getElementById('profileHabitualAmEnd').value = appState.settings.habitualAmEnd || '';
+      document.getElementById('profileHabitualPmStart').value = appState.settings.habitualPmStart || '';
+      document.getElementById('profileHabitualPmEnd').value = appState.settings.habitualPmEnd || '';
     }
 
     function saveProfile() {
       const name = document.getElementById('profileName').value.trim();
       const email = document.getElementById('profileEmail').value.trim();
-      const defaultLunch = Math.max(0, parseInt(document.getElementById('profileDefaultLunch').value, 10) || 0);
-      const habitualStart = document.getElementById('profileHabitualStart').value || '';
-      const habitualEnd = document.getElementById('profileHabitualEnd').value || '';
+      const habitualAmStart = document.getElementById('profileHabitualAmStart').value || '';
+      const habitualAmEnd = document.getElementById('profileHabitualAmEnd').value || '';
+      const habitualPmStart = document.getElementById('profileHabitualPmStart').value || '';
+      const habitualPmEnd = document.getElementById('profileHabitualPmEnd').value || '';
 
       appState.profile.name = name;
       appState.profile.email = email;
-      appState.settings.defaultLunch = defaultLunch;
-      appState.settings.habitualStart = habitualStart;
-      appState.settings.habitualEnd = habitualEnd;
+      appState.settings.habitualAmStart = habitualAmStart;
+      appState.settings.habitualAmEnd = habitualAmEnd;
+      appState.settings.habitualPmStart = habitualPmStart;
+      appState.settings.habitualPmEnd = habitualPmEnd;
 
       saveState();
       syncProfileUI();
       renderCurrentMonth();
       closeModal('profileModal');
-      showToast('Perfil y configuración diaria guardados.', 'success');
-    }
-
-    function saveGdriveClientId(value) {
-      appState.profile.gdriveClientId = (value || '').trim();
-      saveState();
-      showToast('Referencia de Google Drive API guardada localmente.', 'info');
+      showToast('Perfil y horario habitual guardados.', 'success');
     }
 
     function syncSettingsUI() {
@@ -1321,7 +1437,7 @@
     function getSavedMonthKeys() {
       const keys = [];
       for (const [mKey, daysObj] of Object.entries(appState.records)) {
-        const hasData = Object.values(daysObj || {}).some(d => d && (d.start || d.end || (d.note && d.note.trim())));
+        const hasData = Object.values(daysObj || {}).some(d => hasDayAnyTime(d) || Boolean(d && d.note && d.note.trim()));
         if (hasData) keys.push(mKey);
       }
       return keys.sort();
@@ -1401,7 +1517,7 @@
         const dow = dateObj.getDay();
         const isHoliday = Boolean(holidays[dKey]);
         const rec = monthRecords[dKey];
-        const hasHours = Boolean(rec && rec.start && rec.end);
+        const hasHours = hasDayCompleteHours(rec);
 
         if (hasHours) anyFilledDay = true;
         if (dow >= 1 && dow <= 5 && !isHoliday) {
@@ -1531,10 +1647,9 @@
           const dow = dateObj.getDay();
           const holiday = holidays[dKey] || null;
           const isToday = dKey === getTodayDateKey();
-          const rec = monthRecords[dKey] || { start: '', end: '', lunch: undefined, note: '' };
-          const hasTimes = Boolean(rec.start || rec.end);
-          const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (hasTimes ? (appState.settings.defaultLunch || 0) : 0);
-          const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+          const rec = monthRecords[dKey] || { amStart: '', amEnd: '', pmStart: '', pmEnd: '', note: '' };
+          const hasTimes = hasDayAnyTime(rec);
+          const mins = calcDayMinutes(rec);
           const decHours = mins / 60;
           const dayAmount = decHours * appState.settings.hourlyRate;
           const hasNote = Boolean(rec.note && rec.note.trim().length > 0);
@@ -1560,9 +1675,9 @@
 
           return `
             <div id="dayRow-${dKey}" class="${rowBg} ${todayClasses} px-3 sm:px-4 py-3 border-b border-slate-100 last:border-b-0 flex flex-col gap-2.5">
-              <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                 <!-- Fecha y Etiqueta -->
-                <div class="flex items-center justify-between md:justify-start gap-2 md:w-56 shrink-0">
+                <div class="flex items-center justify-between lg:justify-start gap-2 lg:w-48 shrink-0">
                   <div class="flex flex-col">
                     <div class="flex items-center gap-1.5">
                       <span class="text-sm font-bold text-slate-800">
@@ -1572,8 +1687,8 @@
                     </div>
                     <div class="mt-0.5 flex flex-wrap gap-1">${badgeHtml}</div>
                   </div>
-                  <!-- Total del día en móvil -->
-                  <div class="md:hidden text-right">
+                  <!-- Total del día en móvil y tablet -->
+                  <div class="lg:hidden text-right">
                     <span id="dayTotalMob-${dKey}" class="block text-xs font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}">
                       ${mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(decHours)} h)` : '0h 00m'}
                     </span>
@@ -1583,31 +1698,50 @@
                   </div>
                 </div>
 
-                <!-- Inputs de Ingreso, Salida y Colación -->
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 justify-between md:justify-end">
-                  <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-none">
-                    <div class="sm:w-28">
-                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ingreso</label>
-                      <input id="inStart-${dKey}" type="time" value="${rec.start || ''}"
-                        onchange="updateDayTime('${dKey}', 'start', this.value)"
-                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <!-- Inputs de Jornada AM y Jornada PM -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:justify-end">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                    <!-- Bloque Mañana (AM) -->
+                    <div class="bg-sky-50/60 border border-sky-200/70 rounded-xl p-2">
+                      <span class="block text-[10px] font-bold uppercase tracking-wider text-sky-800 mb-1">Mañana (AM)</span>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Ingreso</label>
+                          <input id="inAmStart-${dKey}" type="time" value="${rec.amStart || ''}"
+                            onchange="updateDayTime('${dKey}', 'amStart', this.value)"
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Salida</label>
+                          <input id="inAmEnd-${dKey}" type="time" value="${rec.amEnd || ''}"
+                            onchange="updateDayTime('${dKey}', 'amEnd', this.value)"
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                        </div>
+                      </div>
                     </div>
-                    <div class="sm:w-28">
-                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Salida</label>
-                      <input id="inEnd-${dKey}" type="time" value="${rec.end || ''}"
-                        onchange="updateDayTime('${dKey}', 'end', this.value)"
-                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                    </div>
-                    <div class="sm:w-20">
-                      <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Colac. (m)</label>
-                      <input id="inLunch-${dKey}" type="number" min="0" max="240" step="5" value="${hasTimes ? lunchVal : ''}" placeholder="${appState.settings.defaultLunch || 0}"
-                        onchange="updateDayLunch('${dKey}', this.value)"
-                        class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+                    <!-- Bloque Tarde (PM) -->
+                    <div class="bg-indigo-50/60 border border-indigo-200/70 rounded-xl p-2">
+                      <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-800 mb-1">Tarde (PM)</span>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Ingreso</label>
+                          <input id="inPmStart-${dKey}" type="time" value="${rec.pmStart || ''}"
+                            onchange="updateDayTime('${dKey}', 'pmStart', this.value)"
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Salida</label>
+                          <input id="inPmEnd-${dKey}" type="time" value="${rec.pmEnd || ''}"
+                            onchange="updateDayTime('${dKey}', 'pmEnd', this.value)"
+                            class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                   <!-- Total del día en escritorio -->
-                  <div class="hidden md:block w-28 text-right shrink-0">
+                  <div class="hidden lg:block w-28 text-right shrink-0">
                     <span id="dayTotalDesk-${dKey}" class="block text-sm font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}">
                       ${minutesToHM(mins)}
                     </span>
@@ -1621,11 +1755,11 @@
               <!-- Barra compacta de acciones rápidas por día -->
               <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-100/80">
                 <div class="flex items-center gap-1.5">
-                  <button onclick="markNow('${dKey}')" title="Marcar hora exacta actual"
+                  <button onclick="markNow('${dKey}')" title="Marcar siguiente hora actual (AM / PM)"
                     class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition active:scale-95">
                     <span>⏱️ Ahora</span>
                   </button>
-                  <button onclick="applyHabitual('${dKey}')" title="Aplicar horario habitual guardado"
+                  <button onclick="applyHabitual('${dKey}')" title="Aplicar horario habitual AM/PM guardado"
                     class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition active:scale-95">
                     <span>⚡ Habitual</span>
                   </button>
@@ -1643,12 +1777,10 @@
                     <span>Nota</span>
                     ${hasNote ? '<span class="w-2 h-2 rounded-full bg-amber-500 absolute -top-0.5 -right-0.5"></span>' : ''}
                   </button>
-                  ${hasTimes ? `
-                    <button onclick="clearDayTime('${dKey}')" title="Limpiar horario del día"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition active:scale-95">
-                      <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
-                    </button>
-                  ` : ''}
+                  <button onclick="clearDayTime('${dKey}')" id="clearBtn-${dKey}" title="Limpiar horarios del día"
+                    class="${hasTimes ? '' : 'hidden'} p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition active:scale-95">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1729,9 +1861,10 @@
       if (!appState.records[monthKey]) appState.records[monthKey] = {};
       if (!appState.records[monthKey][dateKey]) {
         appState.records[monthKey][dateKey] = {
-          start: '',
-          end: '',
-          lunch: appState.settings.defaultLunch || 0,
+          amStart: '',
+          amEnd: '',
+          pmStart: '',
+          pmEnd: '',
           note: ''
         };
       }
@@ -1739,8 +1872,8 @@
     }
 
     function refreshDayTotalUI(dateKey, rec) {
-      const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (appState.settings.defaultLunch || 0);
-      const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+      const hasTimes = hasDayAnyTime(rec);
+      const mins = calcDayMinutes(rec);
       const dec = mins / 60;
       const amt = dec * appState.settings.hourlyRate;
 
@@ -1748,7 +1881,11 @@
       const amtMobEl = document.getElementById(`dayAmtMob-${dateKey}`);
       const deskEl = document.getElementById(`dayTotalDesk-${dateKey}`);
       const decEl = document.getElementById(`dayDecDesk-${dateKey}`);
+      const clearBtn = document.getElementById(`clearBtn-${dateKey}`);
 
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !hasTimes);
+      }
       if (mobEl) {
         mobEl.textContent = mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(dec)} h)` : '0h 00m';
         mobEl.className = `block text-xs font-extrabold ${mins > 0 ? 'text-indigo-700' : 'text-slate-400'}`;
@@ -1771,28 +1908,12 @@
       const mKey = getMonthKey(currentYear, currentMonth);
       const rec = ensureDayRecord(mKey, dateKey);
       rec[field] = value;
-      if (typeof rec.lunch !== 'number') {
-        rec.lunch = appState.settings.defaultLunch || 0;
-        const lunchInput = document.getElementById(`inLunch-${dateKey}`);
-        if (lunchInput) lunchInput.value = rec.lunch;
-      }
 
       appState.lastModifiedAt = new Date().toISOString();
       refreshDayTotalUI(dateKey, rec);
       saveState();
       recalculateMonthTotals();
       renderSavedMonthsBar();
-      updateBackupReminderBanner();
-    }
-
-    function updateDayLunch(dateKey, value) {
-      const mKey = getMonthKey(currentYear, currentMonth);
-      const rec = ensureDayRecord(mKey, dateKey);
-      rec.lunch = Math.max(0, parseInt(value, 10) || 0);
-      appState.lastModifiedAt = new Date().toISOString();
-      refreshDayTotalUI(dateKey, rec);
-      saveState();
-      recalculateMonthTotals();
       updateBackupReminderBanner();
     }
 
@@ -1803,16 +1924,21 @@
       const rec = ensureDayRecord(mKey, dateKey);
 
       let msg = '';
-      if (!rec.start) {
-        rec.start = timeStr;
-        msg = `Ingreso marcado a las ${timeStr}`;
-      } else if (!rec.end) {
-        rec.end = timeStr;
-        if (typeof rec.lunch !== 'number') rec.lunch = appState.settings.defaultLunch || 0;
-        msg = `Salida marcada a las ${timeStr}`;
+      if (!rec.amStart) {
+        rec.amStart = timeStr;
+        msg = `Ingreso AM marcado a las ${timeStr}`;
+      } else if (!rec.amEnd) {
+        rec.amEnd = timeStr;
+        msg = `Salida AM marcada a las ${timeStr}`;
+      } else if (!rec.pmStart) {
+        rec.pmStart = timeStr;
+        msg = `Ingreso PM marcado a las ${timeStr}`;
+      } else if (!rec.pmEnd) {
+        rec.pmEnd = timeStr;
+        msg = `Salida PM marcada a las ${timeStr}`;
       } else {
-        rec.end = timeStr;
-        msg = `Salida actualizada a las ${timeStr}`;
+        rec.pmEnd = timeStr;
+        msg = `Salida PM actualizada a las ${timeStr}`;
       }
 
       appState.lastModifiedAt = new Date().toISOString();
@@ -1823,32 +1949,42 @@
     }
 
     function applyHabitual(dateKey) {
-      const { habitualStart, habitualEnd, defaultLunch } = appState.settings;
-      if (!habitualStart || !habitualEnd) {
-        showToast('Primero configura tu horario habitual en Perfil.', 'info');
+      const { habitualAmStart, habitualAmEnd, habitualPmStart, habitualPmEnd } = appState.settings;
+      const hasAm = Boolean(habitualAmStart && habitualAmEnd);
+      const hasPm = Boolean(habitualPmStart && habitualPmEnd);
+
+      if (!hasAm && !hasPm) {
+        showToast('Primero configura tu horario habitual AM/PM en Perfil.', 'info');
         openModal('profileModal');
-        setTimeout(() => document.getElementById('profileHabitualStart')?.focus(), 150);
+        setTimeout(() => document.getElementById('profileHabitualAmStart')?.focus(), 150);
         return;
       }
+
       const mKey = getMonthKey(currentYear, currentMonth);
       const rec = ensureDayRecord(mKey, dateKey);
-      rec.start = habitualStart;
-      rec.end = habitualEnd;
-      rec.lunch = defaultLunch || 0;
+      rec.amStart = hasAm ? habitualAmStart : '';
+      rec.amEnd = hasAm ? habitualAmEnd : '';
+      rec.pmStart = hasPm ? habitualPmStart : '';
+      rec.pmEnd = hasPm ? habitualPmEnd : '';
 
       appState.lastModifiedAt = new Date().toISOString();
       saveState();
       renderCurrentMonth();
       updateBackupReminderBanner();
-      showToast(`Horario habitual aplicado (${habitualStart} - ${habitualEnd}).`, 'success');
+
+      const parts = [];
+      if (hasAm) parts.push(`AM ${habitualAmStart}-${habitualAmEnd}`);
+      if (hasPm) parts.push(`PM ${habitualPmStart}-${habitualPmEnd}`);
+      showToast(`Horario habitual aplicado (${parts.join(' · ')}).`, 'success');
     }
 
     function clearDayTime(dateKey) {
       const mKey = getMonthKey(currentYear, currentMonth);
       if (appState.records[mKey] && appState.records[mKey][dateKey]) {
-        appState.records[mKey][dateKey].start = '';
-        appState.records[mKey][dateKey].end = '';
-        appState.records[mKey][dateKey].lunch = 0;
+        appState.records[mKey][dateKey].amStart = '';
+        appState.records[mKey][dateKey].amEnd = '';
+        appState.records[mKey][dateKey].pmStart = '';
+        appState.records[mKey][dateKey].pmEnd = '';
         appState.lastModifiedAt = new Date().toISOString();
         saveState();
         renderCurrentMonth();
@@ -1935,9 +2071,8 @@
         weekDays.forEach(dateObj => {
           const dKey = toDateKey(dateObj);
           const rec = monthRecords[dKey];
-          if (rec && rec.start && rec.end) {
-            const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (appState.settings.defaultLunch || 0);
-            const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+          if (hasDayCompleteHours(rec)) {
+            const mins = calcDayMinutes(rec);
             wMins += mins;
             totalMins += mins;
             const dow = dateObj.getDay();
@@ -2176,7 +2311,7 @@
           weeks.forEach((weekDays, wIdx) => {
             bodyRows.push([{
               content: `SEMANA ${wIdx + 1}`,
-              colSpan: 7,
+              colSpan: 6,
               styles: { fillColor: [226, 232, 240], textColor: [30, 41, 59], fontStyle: 'bold', fontSize: 8 }
             }]);
 
@@ -2186,8 +2321,7 @@
               const dow = dateObj.getDay();
               const holiday = holidays[dKey];
               const rec = monthRecords[dKey] || {};
-              const lunchVal = typeof rec.lunch === 'number' ? rec.lunch : (rec.start && rec.end ? (appState.settings.defaultLunch || 0) : 0);
-              const mins = calcWorkedMinutes(rec.start, rec.end, lunchVal);
+              const mins = calcDayMinutes(rec);
               wMins += mins;
 
               let tipo = 'Hábil';
@@ -2195,12 +2329,14 @@
               else if (dow === 6) tipo = 'Sábado';
               else if (dow === 0) tipo = 'Domingo';
 
+              const amStr = (rec.amStart || rec.amEnd) ? `${rec.amStart || '--:--'} - ${rec.amEnd || '--:--'}` : '-';
+              const pmStr = (rec.pmStart || rec.pmEnd) ? `${rec.pmStart || '--:--'} - ${rec.pmEnd || '--:--'}` : '-';
+
               bodyRows.push([
                 `${DAY_SHORT_NAMES[dow]} ${dateObj.getDate()}`,
                 tipo,
-                rec.start || '-',
-                rec.end || '-',
-                (rec.start && rec.end && lunchVal > 0) ? `${lunchVal}m` : '-',
+                amStr,
+                pmStr,
                 mins > 0 ? `${minutesToHM(mins)} (${formatDecimalCL(mins / 60)} h)` : '-',
                 includeNotes && rec.note ? rec.note.trim() : ''
               ]);
@@ -2208,31 +2344,35 @@
 
             bodyRows.push([{
               content: `Subtotal Semana ${wIdx + 1}: ${minutesToHM(wMins)} (${formatDecimalCL(wMins / 60)} h)  —  ${formatCLP((wMins / 60) * rate)}`,
-              colSpan: 7,
+              colSpan: 6,
               styles: { fillColor: [248, 250, 252], textColor: [30, 64, 175], fontStyle: 'bold', halign: 'right', fontSize: 8 }
             }]);
           });
 
           doc.autoTable({
             startY: 30,
-            head: [['Fecha', 'Tipo / Feriado', 'Ingreso', 'Salida', 'Colac.', 'Horas Netas', 'Nota']],
+            head: [['Fecha', 'Tipo / Feriado', 'Turno AM', 'Turno PM', 'Horas', 'Nota']],
             body: bodyRows,
             theme: 'grid',
             styles: { fontSize: 7.5, cellPadding: 1.8, overflow: 'linebreak' },
             headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
             columnStyles: {
-              0: { cellWidth: 19 },
-              1: { cellWidth: 42 },
-              2: { cellWidth: 15, halign: 'center' },
-              3: { cellWidth: 15, halign: 'center' },
-              4: { cellWidth: 13, halign: 'center' },
-              5: { cellWidth: 28, halign: 'right' },
-              6: { cellWidth: 'auto' }
+              0: { cellWidth: 20 },
+              1: { cellWidth: 40 },
+              2: { cellWidth: 26, halign: 'center' },
+              3: { cellWidth: 26, halign: 'center' },
+              4: { cellWidth: 28, halign: 'right' },
+              5: { cellWidth: 'auto' }
             }
           });
 
-          // Resumen final del mes
-          const finalY = doc.lastAutoTable.finalY + 6;
+          // Resumen final del mes (con salto de página automático si queda muy abajo)
+          let finalY = doc.lastAutoTable.finalY + 6;
+          const pageHeight = doc.internal.pageSize.getHeight();
+          if (finalY + 20 > pageHeight) {
+            doc.addPage();
+            finalY = 20;
+          }
           doc.setFillColor(236, 253, 245);
           doc.setDrawColor(16, 185, 129);
           doc.roundedRect(14, finalY, 188, 16, 2, 2, 'FD');
@@ -2285,11 +2425,18 @@
           const pdfBlob = doc.output('blob');
           const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: 'Control de Horas Chile',
-              text: summaryText,
-              files: [file]
-            });
+            try {
+              await navigator.share({
+                title: 'Control de Horas Chile',
+                text: summaryText,
+                files: [file]
+              });
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') {
+                return;
+              }
+              throw shareErr;
+            }
           } else {
             doc.save(fileName);
             const waUrl = `https://wa.me/?text=${encodeURIComponent(summaryText + '\n\n(Adjunto archivo PDF descargado)')}`;
@@ -2366,14 +2513,15 @@
         try {
           const parsed = JSON.parse(e.target.result);
           const importedData = parsed.data || parsed;
-          if (!importedData.records || !importedData.settings) {
+          if (!importedData || typeof importedData !== 'object' || (!importedData.records && !importedData.settings)) {
             throw new Error('Formato inválido');
           }
-          appState = importedData;
+          appState = normalizeAppState(importedData);
           saveState();
           syncProfileUI();
           syncSettingsUI();
           renderCurrentMonth();
+          updateBackupReminderBanner();
           closeModal('backupModal');
           showToast('Respaldo restaurado correctamente.', 'success');
         } catch (err) {
